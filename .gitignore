@@ -1,0 +1,33 @@
+# Upstream repos (copied skills are committed in .claude/skills/)
+vendor/
+
+# Dependencies and build output
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secrets
+.env
+.env*.local
+
+# Personal data: database, CVs, generated documents
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Tests
+coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Logs and OS files
+*.log
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json
