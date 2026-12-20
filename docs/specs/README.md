@@ -8,6 +8,7 @@ Until the first spec is approved, requirements are drafted in the [PRD](../PRD.m
 
 | Spec | Status | Notes |
 | ---- | ------ | ----- |
+| [M1 Foundation](m1-foundation.md) | Draft | F0 profile from CV, manual job entry, AI engine on the Pro plan. Replaces the PRD's profile section. |
 
 ## Conventions
 
