@@ -1,0 +1,24 @@
+schema: spec-driven
+
+context: |
+  Risks, assumptions, issues and dependencies live only in docs/RAID.md. Decisions live only in docs/adr/.
+  Reference them by ID (A1, R2) and ADR number; do not copy their content into change artifacts.
+
+rules:
+  proposal:
+    - List the RAID IDs and ADR numbers the change depends on, or write "none".
+    - State what is out of scope.
+    - Add any new risk, assumption, issue or dependency found while writing to docs/RAID.md as Open, and list its ID.
+  design:
+    - Do not settle a decision that is hard to reverse and has real alternatives here. Link its ADR, or stop and ask me if none exists.
+  tasks:
+    - Each task names the file or command it changes and the test that checks it.
+
+operations:
+  apply:
+    guidance:
+      - Before starting, check docs/RAID.md. If a High impact item the proposal lists is still Open, stop and tell me.
+      - If a task shows a RAID assumption is false, or needs something the change does not cover, stop and ask instead of working around it.
+  archive:
+    guidance:
+      - Update the status and evidence in docs/RAID.md for the items this change settled.

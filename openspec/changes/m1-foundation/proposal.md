@@ -1,0 +1,47 @@
+# Proposal
+
+## Why
+
+Every later feature reads my confirmed profile and works on stored jobs, and every AI feature calls Claude on my Pro plan. M1 builds that base: a local web app where I upload my CV, check and confirm the profile Claude extracts from it (F0), and enter a job by hand, plus the single path through which all AI calls run. Source requirements: the [PRD](../../../docs/PRD.md) and the former M1 spec (`docs/specs/m1-foundation.md`, removed after this change took it over; see git history).
+
+## What Changes
+
+- A Next.js web app that runs on my Mac, reachable only from it, with no login.
+- A Profile page: upload one or more PDF or DOCX CVs, review the profile Claude extracts with the CV passage behind each field, edit it, add what a CV rarely states, see the diff against the current version, and confirm it as a new version or discard it.
+- Profile versioning: confirmed versions are numbered, never changed, and listed with their dates and source CV files.
+- A Jobs page: add a job by hand and list the jobs added, with a dedup fingerprint that keeps level words such as I and II.
+- The `AiEngine` interface with `ClaudeCodeCliEngine`, which runs the Claude Code CLI on my Pro login, validates every result against a Zod schema, and reports failures and usage limits without retrying.
+- A fake engine for repeatable tests, and an opt-in smoke check against the real CLI.
+
+## Capabilities
+
+### New Capabilities
+
+- `local-access`: how the app is reached: only from this Mac, with no login.
+- `candidate-profile`: CV upload, extraction into a draft with sources, review and editing, versioning and the current profile that later features read.
+- `job-records`: manual job entry, the dedup fingerprint and the job list.
+- `ai-engine`: the single path for Claude calls, schema validation of results, failure and usage-limit handling, and test isolation.
+
+### Modified Capabilities
+
+None.
+
+## Out of scope
+
+- Filters, scoring, discovery, alert emails, CV generation, the tracker, interview prep and skill gaps. Jobs added in M1 are scored once M2 exists.
+- Fetching a JD from a pasted URL, and AI extraction of job fields from pasted text.
+- Company and location alias tables; they arrive with filters and discovery.
+- The Agent SDK engine and API-key mode.
+- A user interface in any language but English. Spanish CVs are accepted and their content is extracted as written.
+
+## Dependencies
+
+- RAID: A1, A2, A3, A4, A5, R1.
+- ADR: 0001, 0002, 0003 (proposed). The profile storage decision is still open and becomes ADR 0004; see design.md.
+
+## Impact
+
+- New repository scaffold: Next.js app, Drizzle schema and first migration, Vitest and Playwright set-up.
+- New dependencies: Next.js, React, Drizzle ORM with a SQLite driver, Zod, a PDF text extractor, a DOCX text extractor, Vitest, Playwright.
+- New local data: the SQLite database and uploaded CV files in `data/`, which is never committed.
+- External system: the Claude Code CLI, signed in with my Claude Pro plan.

@@ -1,0 +1,126 @@
+# Spec Delta
+
+## Purpose
+
+Turns my CVs into a structured, versioned profile that I check and confirm, with a source for every field. Later features read only the current confirmed profile.
+
+## ADDED Requirements
+
+### Requirement: Upload CVs
+The Profile page SHALL let me upload one or more CV files at once, each as PDF or DOCX. Uploaded files MUST be stored on this Mac in the `data/` folder.
+
+#### Scenario: Uploading a PDF and a DOCX together
+- **WHEN** I upload a PDF CV and a DOCX CV in one upload
+- **THEN** the app creates one draft profile from both files
+
+#### Scenario: Uploading an unsupported file
+- **WHEN** I upload a file that is neither PDF nor DOCX
+- **THEN** the app rejects it, says which formats it accepts, and creates no draft
+
+### Requirement: Extract a draft profile with sources
+Claude SHALL extract a draft profile from the uploaded CVs with these fields: contact details and links, education, experience, projects, hard skills, soft skills and languages. Each extracted field MUST show the CV passage it came from and the file that holds it.
+
+#### Scenario: Every extracted field shows its source
+- **WHEN** extraction from a PDF CV and a DOCX CV finishes
+- **THEN** every field in the draft shows its CV passage and the name of its file
+
+#### Scenario: A CV in Spanish
+- **WHEN** I upload a CV written in Spanish
+- **THEN** the draft holds its content as written, without translating it
+
+### Requirement: Nothing is used before I confirm it
+A draft SHALL NOT become the current profile until I confirm it. Only the latest confirmed version is the current profile, and later features MUST read only the current profile.
+
+#### Scenario: Draft waiting for review
+- **WHEN** a draft exists and I have not confirmed it
+- **THEN** the Profile page shows the previous version as current, or no profile if none exists
+
+### Requirement: One draft at a time
+At most one draft SHALL exist at a time. While a draft exists, starting a new upload or an edit MUST first ask me to continue that draft or discard it.
+
+#### Scenario: Uploading while a draft exists
+- **WHEN** a draft exists and I start a new CV upload
+- **THEN** the app asks me to continue the existing draft or discard it, and creates no second draft
+
+### Requirement: Review and edit a draft
+The review form SHALL let me edit, add and delete any field of a draft, and move a skill between hard skills and soft skills.
+
+#### Scenario: Moving a skill
+- **WHEN** I move "teamwork" from hard skills to soft skills in a draft
+- **THEN** the draft lists it under soft skills only
+
+#### Scenario: Deleting a field
+- **WHEN** I delete an extracted project from a draft
+- **THEN** the draft no longer contains that project
+
+### Requirement: Field sources follow my edits
+Each field SHALL keep its source: the CV passage and file it came from, or "entered by me". A field I add, or an extracted field I edit, MUST have the source "entered by me".
+
+#### Scenario: Editing an extracted field
+- **WHEN** I change the text of an extracted field and confirm the draft
+- **THEN** the field's source is "entered by me", and the change appears in the diff for the new version
+
+#### Scenario: Adding a field
+- **WHEN** I add a skill that no CV mentions
+- **THEN** the skill's source is "entered by me"
+
+### Requirement: Details a CV rarely states
+The review form SHALL let me enter target roles, seniority, work authorisation, language levels, salary floor and notes on the career gap. Language levels use the scale none, A2, B1, B2, C1, native. Salary floor is in gross euros per year. Work authorisation is free text.
+
+#### Scenario: Default work authorisation
+- **WHEN** I open the work authorisation field in a draft with no value yet
+- **THEN** it starts with "Right to work in Spain, no sponsorship needed", which I can edit
+
+#### Scenario: Language level outside the scale
+- **WHEN** I try to set a language level that is not none, A2, B1, B2, C1 or native
+- **THEN** the form does not accept it
+
+### Requirement: Confirm a draft as a new version
+Confirming a draft SHALL save it as a new profile version. Before I confirm, the app MUST show the fields added, removed and changed against the current version. Version numbers start at 1 and only increase.
+
+#### Scenario: Confirming the first draft
+- **WHEN** no profile exists and I confirm a draft
+- **THEN** the app saves it as version 1 and it becomes the current profile
+
+#### Scenario: Confirming a later draft
+- **WHEN** version N is current and I review a draft
+- **THEN** the app shows the fields added, removed and changed against version N, and confirming saves version N+1
+
+### Requirement: Confirmed versions never change
+A confirmed version SHALL NOT be changed or deleted.
+
+#### Scenario: Editing after confirmation
+- **WHEN** I edit the current profile after version N is confirmed
+- **THEN** version N stays as it was, and my edits go into a new draft
+
+### Requirement: Discard a draft
+The app SHALL let me discard a draft. Discarding MUST leave the current version unchanged.
+
+#### Scenario: Discarding
+- **WHEN** I discard a draft
+- **THEN** the draft is gone and the current version is unchanged
+
+### Requirement: Edit without a new CV
+The app SHALL let me edit the current profile without uploading a CV. This opens a draft based on the current version, which follows the same review and confirmation steps.
+
+#### Scenario: Starting an edit
+- **WHEN** I choose to edit the current profile
+- **THEN** the app opens a draft with the current version's fields and sources
+
+### Requirement: Same CV uploaded again
+Uploading a file whose content is already uploaded, under any name, SHALL create no draft and no version, and the app MUST say it is already uploaded. A set of files counts as already uploaded only if every file in it is.
+
+#### Scenario: Re-uploading a renamed file
+- **WHEN** I upload a file with the same content as an earlier upload but a different name
+- **THEN** the app says it is already uploaded and creates no draft and no version
+
+#### Scenario: A set with one new file
+- **WHEN** I upload two files and only one of them was uploaded before
+- **THEN** the upload is not treated as already uploaded
+
+### Requirement: Profile history
+The Profile page SHALL show the current version, the list of earlier versions with their confirmation dates, and the CV files each version came from.
+
+#### Scenario: Viewing history
+- **WHEN** versions 1 and 2 are confirmed and I open the Profile page
+- **THEN** it shows version 2 as current, version 1 with its confirmation date, and the CV files of each

@@ -1,34 +1,34 @@
 # Quarry
 
-> Template note: this file was created from the agent-ready template in [docs/AGENTS_GUIDE.md](docs/AGENTS_GUIDE.md) before all project details were confirmed. An unfilled `<placeholder>` means the detail is not decided yet. When a detail is confirmed, fill it in the document that owns it, and tell the user what changed and what is still open. Never guess a detail. Delete this note when no placeholders remain.
-
-Quarry is a single-user web app that finds, scores and tracks software engineering jobs in Barcelona and helps prepare applications and interviews. It is a TypeScript (Next.js) app that runs only on my Mac, with a daily pipeline started by launchd and all data in a local SQLite database and `data/` folder. External services are Claude, called through the Claude Code CLI on my Claude Pro plan, and the job sources: public hiring-system APIs and job-alert emails. Requirements are drafted in [docs/PRD.md](docs/PRD.md) until they are split into specs in [docs/specs/](docs/specs/README.md). Setup, configuration and run commands are in the [README](README.md).
+Quarry is a single-user web app that finds, scores and tracks software engineering jobs in Barcelona and helps prepare applications and interviews. It is a TypeScript (Next.js) app that runs only on my Mac, with a daily pipeline started by launchd and all data in a local SQLite database and `data/` folder. External services are Claude, called through the Claude Code CLI on my Claude Pro plan, and the job sources: public hiring-system APIs and job-alert emails. Setup, configuration and run commands are in the [README](README.md).
 
 ## Documentation map
 
-Read only what the task needs. Add a row when a document is created, and remove rows for documents the project will not have.
+Read only what the task needs. Add a row when a document is created.
 
-| Document                                     | Read when                                                                                                               |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `<area>/AGENTS.md` (one per code area)       | Always, before changing anything in that directory. They hold the directory's commands and rules.                       |
-| [README](README.md)                          | Setting up, running the app, configuring `.env`, running the full test suites                                           |
-| [Requirements draft](docs/PRD.md)            | Before adding or changing behavior, until a spec in `docs/specs/` covers that area                                      |
-| [Specifications](docs/specs/README.md)       | Before adding or changing behavior, or when checking what is in scope. A spec overrides the PRD for the area it covers. |
-| [Implementation plans](docs/plans/README.md) | Working on planned work: follow the active plan and its constraints                                                     |
-| [Document templates](docs/AGENTS_GUIDE.md) | Creating a spec, plan, ADR, review, directory `AGENTS.md` or documentation guidelines                                   |
+| Document | Read when |
+| --- | --- |
+| `<area>/AGENTS.md` (one per code area) | Always, before changing anything in that directory. They hold the directory's commands and rules. |
+| [README](README.md) | Setting up, running the app, configuring `.env`, running the full test suites |
+| [PRD](docs/PRD.md) | Planning a change in an area that `openspec/specs/` does not cover yet |
+| `openspec/specs/` | Before adding or changing behavior: the current requirements, by capability |
+| `openspec/changes/` | Working on a change: its proposal, design, tasks and spec deltas |
+| [RAID log](docs/RAID.md) | Writing or implementing a change, or when an assumption turns out wrong |
+| [Decision records](docs/adr/README.md) | Before making, reversing or working around an architectural decision |
+| [Workflow](docs/WORKFLOW.md) | When I ask which step comes next or how to run one |
 
 ## Development workflow
 
-1. Check the relevant spec, or the PRD where no spec exists yet. If a change adds or alters requirements, write or update a spec first, then a plan in `docs/plans/` that references it. Get approval before implementing.
-2. Clarify ambiguous requirements with the user before planning. Do not fill gaps with assumptions.
-3. Read the directory `AGENTS.md` before editing in that directory.
-4. Keep changes within the approved scope. Do not add unrelated refactoring or dependencies without justification.
+1. Every change to behavior goes through an OpenSpec change in `openspec/changes/`. The steps are in [docs/WORKFLOW.md](docs/WORKFLOW.md); the RAID and ADR rules in `openspec/config.yaml` apply to every step.
+2. Clarify ambiguous requirements with me before proposing. Do not fill gaps with assumptions.
+3. Read the directory `AGENTS.md` before editing in that directory. When a new code area is created, add its `AGENTS.md`: what the area is, a code map, the rules an agent could break, and its lint and test commands.
+4. Keep changes within the approved change. Do not add unrelated refactoring or dependencies without justification.
 5. Implement, test as described below, then update the documentation the change affects (see Documentation lifecycle).
 
 ## Testing and quality
 
 - Add or update tests at the lowest layer that reproduces the behavior: Vitest for units, components, server actions and the daily pipeline, and Playwright against the running app for browser behavior.
-- Before finishing, run lint, type checks and the test suites for every area you changed, and report the results. Record verification results in the active plan.
+- Before finishing, run lint, type checks and the test suites for every area you changed, and report the results. Record them in the change's `tasks.md`.
 - Repeatable tests mock external services: a fake `AiEngine` instead of Claude, and recorded responses or sample emails from `test-fixtures/` instead of job sources. Live smoke checks against Claude or real sources are opt-in and run separately, because they use my Claude Pro quota and hit real APIs.
 
 ## Coding standards
@@ -52,18 +52,12 @@ Read only what the task needs. Add a row when a document is created, and remove 
 
 ## Documentation lifecycle
 
-| Category                | Files                                                                                                                       | Rule                                                                                                                                                            |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Persistent instructions | `AGENTS.md`, directory `AGENTS.md`, `CLAUDE.md`                                                                             | Lasting rules only. Keep them short. Task-specific constraints go in the plan. `CLAUDE.md` imports this file and holds only Claude Code-specific notes.         |
-| Living documentation    | `README.md`, `docs/PRD.md`, `docs/specs/`, `docs/architecture/`, `docs/design/`, `docs/guides/`, `docs/SOURCES_PLAYBOOK.md` | Update in the same change when behavior, the data model, UI conventions, sources, setup or commands change. Skip changes that do not affect what they describe. |
-| Working documentation   | Active plans in `docs/plans/`                                                                                               | Update while the work is in progress: checklist, approved decisions, verification results.                                                                      |
-| Historical records      | `docs/plans/archive/`, superseded specs, accepted ADRs, reviews                                                             | Do not rewrite. Fix links only. To change one, supersede it with a new spec or ADR.                                                                             |
+| Category | Files | Rule |
+| --- | --- | --- |
+| Persistent instructions | `AGENTS.md`, directory `AGENTS.md`, `CLAUDE.md`, `openspec/config.yaml` | Lasting rules only. Keep them short. `CLAUDE.md` imports this file and holds only Claude Code-specific notes. |
+| Living documentation | `README.md`, `openspec/specs/`, `docs/RAID.md`, `docs/WORKFLOW.md` | Update in the same change when behavior, setup, commands or a RAID item's state change. |
+| Working documentation | Active changes in `openspec/changes/` | Update while the work is in progress: tasks, decisions, verification results. |
+| Historical records | `openspec/changes/archive/`, accepted ADRs | Do not rewrite. Fix links only. To change a decision, supersede its ADR with a new one. |
 
-- Record significant architectural decisions as ADRs in `docs/architecture/decisions/`, following template H and I in [docs/AGENTS_GUIDE.md](docs/AGENTS_GUIDE.md).
-- When a spec in `docs/specs/` takes over an area of the PRD, replace that PRD section with a link to the spec, so the two never disagree.
-- After a feature that changes the system design or the code paths the learning docs cover has been implemented and tested:
-  1. Review the actual codebase and the plan.
-  2. Update `docs/architecture/overview.md` following `docs/guidelines/architecture-guidelines.md`.
-  3. Update `docs/guides/tutorial.md` following `docs/guidelines/tutorial-guidelines.md`.
-  4. Verify both against the actual codebase, and avoid unnecessary duplication.
-  5. Do not modify application code during this documentation pass.
+- When an archived change covers an area of the PRD, replace that PRD section with a link to the spec in `openspec/specs/`, so the two never disagree.
+- Tutorials in `docs/guides/` are written only when I ask for one.

@@ -16,13 +16,13 @@ Goals for the MVP:
 
 Out of scope for the MVP: multiple users, automatic form submission or sending messages on my behalf, hosting in the cloud, access from any other device, non-Barcelona locations, and CVs in languages other than English and Spanish (no Catalan). The platform prepares; I always press Submit.
 
-Delivery is split into one spec per milestone in [docs/specs/](specs/README.md). A spec replaces the PRD sections it covers.
+Each milestone is delivered as one OpenSpec change in `openspec/changes/`. Once a change is archived, its requirements live in `openspec/specs/` and replace the PRD sections it covers.
 
 ## Candidate profile and job filters
 
 The profile comes from an uploaded CV, and filters are user settings; nothing about the candidate or the search is hard-coded.
 
-Profile from CV upload: specified in [M1 Foundation](specs/m1-foundation.md).
+Profile from CV upload: specified in the [M1 Foundation change](../openspec/changes/m1-foundation/specs/candidate-profile/spec.md).
 
 I have the right to work in Spain without sponsorship, so the filters have no visa rule; work authorisation is a profile field used in cover letters.
 
@@ -62,7 +62,7 @@ Eight features make up the MVP; F1 to F3 run daily on a schedule, F0 and F4 to F
 
 | ID | Feature | Trigger | Output | AI use |
 | --- | --- | --- | --- | --- |
-| F0 | Profile from CV | CV upload on the Profile page | Specified in [M1 Foundation](specs/m1-foundation.md) | One extraction call per upload |
+| F0 | Profile from CV | CV upload on the Profile page | Specified in the [M1 Foundation change](../openspec/changes/m1-foundation/specs/candidate-profile/spec.md) | One extraction call per upload |
 | F1 | Job discovery and dedup | Daily, 10:00 local (catch-up on wake) | New postings in the jobs table, duplicates merged, closed and stale postings marked | None |
 | F2 | Configurable filters | After F1, and when filter settings change | Jobs matching the active filter preset; soft rules passed to F3 as score penalties | None |
 | F3 | JD scoring | After F2, capped per day | Raw fit score 1-5, matched and missing requirements, language requirements; adjusted score and apply / maybe / skip computed in code | Short structured call |
@@ -87,7 +87,7 @@ Feature rules:
 
 Acceptance criteria:
 
-- F0: specified in [M1 Foundation](specs/m1-foundation.md).
+- F0: specified in the [M1 Foundation change](../openspec/changes/m1-foundation/specs/candidate-profile/spec.md).
 - F1: the same job from two sources appears once; a re-run on the same day adds nothing new; "Software Engineer I" and "Software Engineer II" at one company stay separate jobs.
 - F2: a changed filter re-applies to stored jobs within seconds with no AI call; presets can be saved and switched; a Spanish title such as "Desarrollador backend junior" matches the backend role family and junior seniority.
 - F3: each score lists the JD requirements it used, so I can check it; a skipped job can be re-scored by hand; raw and adjusted scores are both shown.
@@ -233,9 +233,9 @@ Non-functional requirements:
 - Cost: zero spend beyond the Claude Pro plan for the MVP.
 - Backup: `npm run backup` exports the database and `data/` to a dated archive in a local folder set in `.env` (default `~/Documents/Quarry-backups/`), never inside the repository and never uploaded.
 
-Milestones, one spec each:
+Milestones, one OpenSpec change each:
 
-1. M1 Foundation ([spec](specs/m1-foundation.md)): repo, SQLite schema, CV upload with profile review (F0), manual entry of a JD, `AiEngine` with `ClaudeCodeCliEngine`.
+1. M1 Foundation ([change](../openspec/changes/m1-foundation/proposal.md)): repo, SQLite schema, CV upload with profile review (F0), manual entry of a JD, `AiEngine` with `ClaudeCodeCliEngine`.
 2. M2 Scoring: F2 filter settings, presets and bilingual keyword lists, and F3 scoring with the daily cap and the Haiku check; job list with filters and scores.
 3. M3 Discovery: F1 with company career-page adapters, careers-board JD lookup, Gmail alert intake and LinkedIn alert parsing; local daily scheduler and notification; Gmail setup guide.
 4. M4 Applications: F4 CV and cover letter with three templates, EN/ES switch and HTML-to-PDF; F5 pipeline board.
