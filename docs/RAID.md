@@ -20,4 +20,6 @@ Risks, assumptions, issues and dependencies that affect the project. Each item l
 - Verify or mitigate: the cheapest check that settles it (read the docs, ask me, or a spike), or the mitigation for a risk that cannot be removed.
 - Status: `Open`, `Validated`, `Invalidated`, `Mitigated`, `Accepted` (I chose to live with it, with the date) or `Resolved`.
 - An item leaves `Open` only with evidence: a link to research notes, a spike result, an ADR, a test or external documentation.
-- A change cannot be implemented while a `High` impact item it lists is `Open`.
+- Settled means `Validated`, `Mitigated`, `Accepted` or `Resolved`. An `Invalidated` item is settled only once its Evidence links the spec, design or ADR revision it caused.
+- A change's design is not written, and the change is not implemented, while a `High` impact item it lists is not settled.
+- A `Medium` or `Low` impact item may stay `Open` through a change if the design names its mitigation or a task verifies it. Items still `Open` when the change is archived stay in this log.

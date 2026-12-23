@@ -1,21 +1,22 @@
 # Workflow
 
-How one change goes from idea to merged code, and the prompt to start each step. OpenSpec runs the main line. Matt Pocock skills help at fixed points. RAID and ADRs are the two additions of our own.
+How one change goes from idea to merged code, and the prompt to start each step. OpenSpec runs the main line and builds one artifact at a time, so requirements, verification and decisions come before design and tasks. Matt Pocock skills help at fixed points. RAID and ADRs are the two additions of our own.
 
 ## The loop
 
-| Step | Skill | You decide |
-| --- | --- | --- |
-| 1. Explore | `/openspec-explore` | What the change is for, and what is out of scope |
-| 2. Record risks | none | Impact of each RAID item |
-| 3. Verify high risks | `/mattpocock-skills:research` or a spike | Whether the results are good enough to go on |
-| 4. Record decisions | `/mattpocock-skills:domain-modeling` | Which option to take |
-| 5. Propose | `/openspec-propose`, then `/mattpocock-skills:grilling` | Approve the proposal |
-| 6. Implement | `/openspec-apply-change` with `/mattpocock-skills:tdd` | Nothing, unless it stops and asks |
-| 7. Review and accept | `/mattpocock-skills:code-review`, then your own manual check | Whether it works |
-| 8. Archive | `/openspec-archive-change` | Nothing |
+| Step | Skill | Output | You decide |
+| --- | --- | --- | --- |
+| 1. Explore | `/openspec-explore` | Nothing written | What the change is for, and what is out of scope |
+| 2. Requirements | `/openspec-new-change`, `/openspec-continue-change` | `proposal.md`, specs, RAID items | Whether the requirements are right |
+| 3. Verify | `/mattpocock-skills:research`, a spike or `/mattpocock-skills:prototype` | RAID status and evidence | Whether the results are good enough to go on |
+| 4. Decide | `/mattpocock-skills:grill-with-docs` | ADRs, `GLOSSARY.md` | Which option to take; accept each ADR |
+| 5. Design and tasks | `/openspec-continue-change` | `design.md`, `tasks.md` | Nothing, unless it stops and asks |
+| 6. Review and approve | A review in a fresh session | Approval in `proposal.md` | Approve the change |
+| 7. Implement | `/openspec-apply-change` with `/mattpocock-skills:tdd` | Code and tests | Nothing, unless it stops and asks |
+| 8. Accept | `/mattpocock-skills:code-review`, then your manual steps | Results in `tasks.md` | Whether it works |
+| 9. Archive | `/openspec-archive-change` | Current specs updated | Nothing |
 
-Steps 2 to 4 are skipped when the change has no real unknowns or decisions. A small fix can go straight from step 1 to step 5.
+Steps 3 and 4 are skipped when the proposal lists no open High impact RAID item and needs no new ADR. A small change with no unknowns can use `/openspec-propose`, which writes all four artifacts at once, and go straight to step 6.
 
 ## Prompts
 
@@ -29,15 +30,19 @@ Each prompt is short on purpose. Replace `<...>`, and add the details you know a
 
 Ends when you can say in two sentences what the change does and does not do. Explore writes nothing until you say yes.
 
-### 2. Record risks
+### 2. Requirements
 
 ```text
-List the risks, assumptions, issues and dependencies for this change, with impact and likelihood, and the cheapest way to verify each. Add them to docs/RAID.md.
+/openspec-new-change <change-name>
+/openspec-continue-change <change-name>: write the proposal.
+/openspec-continue-change <change-name>: write the specs.
 ```
 
-Before reading the agent's list, write down your own top three. Compare them afterwards.
+Before you read the RAID items the proposal added, write down your own top three risks. Compare them afterwards.
 
-### 3. Verify high risks
+Read the specs. Every scenario should be something you could check. Product decisions you make here go in the proposal's Decisions section.
+
+### 3. Verify
 
 Facts that live in documentation:
 
@@ -53,31 +58,44 @@ Spike for RAID <ID>: <question>. Pass if <observable result>. Write the smallest
 
 For a UI or a state model, use `/mattpocock-skills:prototype` instead of a script.
 
-If a result proves an assumption false, go back to step 1.
+If a result proves an assumption false, mark it `Invalidated`, update the affected specs or ADR with `/openspec-update-change`, and link that revision in the item's Evidence before going on.
 
-### 4. Record decisions
-
-```text
-/mattpocock-skills:domain-modeling Decide <choice>. Compare at least two real options with trade-offs and recommend one. When I choose, write the ADR in docs/adr/ with Considered Options.
-```
-
-Write an ADR only when the decision is hard to reverse, would surprise a future reader, and had real alternatives.
-
-### 5. Propose
+### 4. Decide
 
 ```text
-/openspec-propose <change-name>: <one-line summary>. RAID: <IDs>. ADR: <numbers>.
+/mattpocock-skills:grill-with-docs Decide <choice>. Compare at least two real options, and write the ADR in docs/adr/ with Considered Options, following docs/adr/README.md.
 ```
 
-Then stress-test it in a fresh session:
+Write an ADR only when the decision is hard to reverse, would surprise a future reader, and had real alternatives. If neither `docs/adr/` nor `GLOSSARY.md` changed by the end, the docs half was skipped: run `/mattpocock-skills:domain-modeling` on the same decision.
+
+When you accept an ADR, set its status to accepted in the file and in `docs/adr/README.md`.
+
+### 5. Design and tasks
 
 ```text
-/mattpocock-skills:grilling Review openspec/changes/<change-name>/ before I approve it.
+/openspec-continue-change <change-name>: write the design.
+/openspec-continue-change <change-name>: write the tasks.
 ```
 
-Approve only when every requirement has a scenario you could test, and every task names what it changes.
+The design stops if a High impact RAID item is still Open or an ADR it needs is not accepted.
 
-### 6. Implement
+### 6. Review and approve
+
+In a fresh session:
+
+```text
+Review openspec/changes/<change-name>/ before I approve it. Run openspec validate <change-name> --strict. Check that proposal, specs, design and tasks agree, that every High impact RAID item it lists is settled and every ADR accepted, that every other Open RAID item has a mitigation in the design or a task that verifies it, and that every scenario can be tested. List problems only; change nothing.
+```
+
+If the review finds an open decision, settle it with `/mattpocock-skills:grilling`. Fix the artifacts with `/openspec-update-change`. Then:
+
+```text
+Record my approval of <change-name> in its proposal, dated today.
+```
+
+An approval lasts until the requirements, scenarios, Decisions or a design decision change. Then Approval goes back to "Not approved", and this step runs again.
+
+### 7. Implement
 
 ```text
 /openspec-apply-change <change-name>. Use /mattpocock-skills:tdd. Stop and ask me if a task needs something the change does not cover.
@@ -89,18 +107,20 @@ When a bug survives two fixes:
 /mattpocock-skills:diagnosing-bugs <symptom, and the command that shows it>.
 ```
 
-### 7. Review and accept
+### 8. Accept
+
+The agent proves the scenarios; you check what tests cannot.
 
 ```text
-/mattpocock-skills:code-review since main. Spec: openspec/changes/<change-name>/.
+Run lint, type checks and all test suites, and record the results in tasks.md. Then /mattpocock-skills:code-review since main. Spec: openspec/changes/<change-name>/.
 ```
 
-Then run the app and check each scenario yourself.
+Then do the manual steps listed in `tasks.md`, use the feature as you would for real, and record the date and result of each manual step in `tasks.md`.
 
-### 8. Archive
+### 9. Archive
 
 ```text
-/openspec-archive-change <change-name>. Update the RAID items this change closed.
+/openspec-archive-change <change-name>. Update the RAID items this change closed, and point the PRD's links at the archived specs.
 ```
 
 ## Writing prompts
@@ -111,10 +131,13 @@ Then run the app and check each scenario yourself.
 - Leave out what the agent can find in the repo. Add what only you know: preferences, constraints, what you saw.
 - If the answer is wrong, say what is wrong and why, not just "try again".
 
-## RAID and ADR in brief
+## Where things live
 
-- `docs/RAID.md` is one table: ID (`R1`, `A1`, `I1`, `D1`), description, impact, likelihood, how to verify, status, evidence. High-impact items must be verified or accepted before step 5.
-- `docs/adr/NNNN-title.md` is one decision per file, a few sentences long. Never rewrite an accepted ADR; write a new one that supersedes it.
+- Behavior: the change's specs, then `openspec/specs/` once archived.
+- Unproven facts, risks, issues and dependencies: `docs/RAID.md`. High impact items must be settled before design.
+- Significant architectural decisions: `docs/adr/`, one per file. Never rewrite an accepted ADR; write a new one that supersedes it.
+- Implementation decisions for one change: its `design.md`.
+- Product decisions and approval: the proposal's Decisions and Approval sections.
 
 ## After each milestone
 

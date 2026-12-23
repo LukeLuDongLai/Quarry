@@ -37,7 +37,7 @@ None.
 ## Dependencies
 
 - RAID: A1, A2, A3, A4, A5, R1.
-- ADR: 0001, 0002, 0003 (proposed). The profile storage decision is still open and becomes ADR 0004; see design.md.
+- ADR: 0001, 0002, 0003 (proposed). How profile versions are stored is still open and becomes ADR 0004.
 
 ## Impact
 
@@ -45,3 +45,12 @@ None.
 - New dependencies: Next.js, React, Drizzle ORM with a SQLite driver, Zod, a PDF text extractor, a DOCX text extractor, Vitest, Playwright.
 - New local data: the SQLite database and uploaded CV files in `data/`, which is never committed.
 - External system: the Claude Code CLI, signed in with my Claude Pro plan.
+
+## Decisions
+
+- 2026-12-23: At most one profile draft exists at a time (candidate-profile, "One draft at a time").
+- 2026-12-23: A job can be added before any profile is confirmed; it is stored with no profile version (job-records, "Job record details").
+
+## Approval
+
+Not approved.

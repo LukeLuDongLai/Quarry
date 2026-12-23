@@ -1,23 +1,32 @@
 schema: spec-driven
 
 context: |
-  Risks, assumptions, issues and dependencies live only in docs/RAID.md. Decisions live only in docs/adr/.
-  Reference them by ID (A1, R2) and ADR number; do not copy their content into change artifacts.
+  Each kind of information has one home; reference it there instead of copying it:
+  - Observable behavior: the change's specs.
+  - Unproven facts, risks, issues and dependencies: docs/RAID.md, by ID (A1, R2).
+  - Significant architectural decisions (hard to reverse, real alternatives): docs/adr/, by number.
+  - Implementation decisions for this change: design.md.
+  A RAID item is settled as defined in docs/RAID.md; an Invalidated item is not settled until the revision it caused is linked.
+  After I approve a change, any edit to its requirements or scenarios, its Decisions section, or a decision in design.md sets Approval back to "Not approved" with the reason. Wording fixes and ticking tasks do not.
 
 rules:
   proposal:
     - List the RAID IDs and ADR numbers the change depends on, or write "none".
     - State what is out of scope.
     - Add any new risk, assumption, issue or dependency found while writing to docs/RAID.md as Open, and list its ID.
+    - End with a Decisions section (dated product decisions I confirmed) and an Approval section that says "Not approved" until I approve it.
   design:
-    - Do not settle a decision that is hard to reverse and has real alternatives here. Link its ADR, or stop and ask me if none exists.
+    - Write design only after the High impact RAID items the proposal lists are settled and the ADRs it needs are accepted. If not, stop and tell me which are missing.
+    - For each Medium or Low impact RAID item the proposal lists that is still Open, name its mitigation here or leave it to a task that verifies it.
+    - Do not settle a significant architectural decision here. Link its ADR, or stop and ask me if none exists.
   tasks:
     - Each task names the file or command it changes and the test that checks it.
+    - Tasks are implementation work only. Research, spikes and decisions happen before tasks are written.
 
 operations:
   apply:
     guidance:
-      - Before starting, check docs/RAID.md. If a High impact item the proposal lists is still Open, stop and tell me.
+      - Before starting, check that the proposal's Approval section records my approval with a date, every ADR it lists is accepted, and every High impact item it lists in docs/RAID.md is settled. If any check fails, stop and tell me which.
       - If a task shows a RAID assumption is false, or needs something the change does not cover, stop and ask instead of working around it.
   archive:
     guidance:
