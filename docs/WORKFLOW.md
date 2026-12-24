@@ -9,7 +9,7 @@ How one change goes from idea to merged code, and the prompt to start each step.
 | 1. Explore | `/openspec-explore` | Nothing written | What the change is for, and what is out of scope |
 | 2. Requirements | `/openspec-new-change`, `/openspec-continue-change` | `proposal.md`, specs, RAID items | Whether the requirements are right |
 | 3. Verify | `/mattpocock-skills:research`, a spike or `/mattpocock-skills:prototype` | RAID status and evidence | Whether the results are good enough to go on |
-| 4. Decide | `/mattpocock-skills:grill-with-docs` | ADRs, `GLOSSARY.md` | Which option to take; accept each ADR |
+| 4. Decide | Your questions, then `/mattpocock-skills:grill-with-docs` | ADRs, `GLOSSARY.md` | Which option to take; accept each ADR |
 | 5. Design and tasks | `/openspec-continue-change` | `design.md`, `tasks.md` | Nothing, unless it stops and asks |
 | 6. Review and approve | A review in a fresh session | Approval in `proposal.md` | Approve the change |
 | 7. Implement | `/openspec-apply-change` with `/mattpocock-skills:tdd` | Code and tests | Nothing, unless it stops and asks |
@@ -61,6 +61,18 @@ For a UI or a state model, use `/mattpocock-skills:prototype` instead of a scrip
 If a result proves an assumption false, mark it `Invalidated`, update the affected specs or ADR with `/openspec-update-change`, and link that revision in the item's Evidence before going on.
 
 ### 4. Decide
+
+First ask your own questions about the decision or the proposed ADR:
+
+```text
+I have questions about <ADR file, or the decision> before I decide. Answer each one separately:
+1. <question>
+2. <question>
+
+For each answer: the reasons that apply to Quarry, what we would lose with the chosen option, and what fact would change the answer. Mark which claims you checked and which are your opinion. Argue for the rejected option as well as you can. Change nothing.
+```
+
+If an answer rests on an unproven fact, add it to `docs/RAID.md` and verify it in step 3 before you decide. If the answers settle it and the proposed ADR is right, accept it. Otherwise let the agent ask you:
 
 ```text
 /mattpocock-skills:grill-with-docs Decide <choice>. Compare at least two real options, and write the ADR in docs/adr/ with Considered Options, following docs/adr/README.md.
