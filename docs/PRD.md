@@ -231,7 +231,7 @@ Non-functional requirements:
 - Politeness to sources: identify the client, respect robots.txt and rate limits, cache responses, at most one scan per source per day.
 - Resilience: each source adapter fails alone; a failed source is reported in the daily run summary and the rest continue.
 - Cost: zero spend beyond the Claude Pro plan for the MVP.
-- Backup: `npm run backup` exports the database and `data/` to a dated archive in a local folder set in `.env` (default `~/Documents/Quarry-backups/`), never inside the repository and never uploaded.
+- Backup: I copy the whole `data/` folder by hand while the web app and the daily pipeline are stopped. The copy is never put inside the repository and never uploaded.
 
 Milestones, one OpenSpec change each:
 
@@ -240,7 +240,7 @@ Milestones, one OpenSpec change each:
 3. M3 Discovery: F1 with company career-page adapters, careers-board JD lookup, Gmail alert intake and LinkedIn alert parsing; local daily scheduler and notification; Gmail setup guide.
 4. M4 Applications: F4 CV and cover letter with three templates, EN/ES switch and HTML-to-PDF; F5 pipeline board.
 5. M5 Interviews and growth: F6 interview prep and F7 on-demand skill gaps and learning plan.
-6. M6 Hardening and handover: InfoJobs, more alert sources, backup, run summary page with per-source counts, and the source setup playbook, tested by following it on a fresh mailbox.
+6. M6 Hardening and handover: InfoJobs, more alert sources, run summary page with per-source counts, and the source setup playbook, tested by following it on a fresh mailbox.
 
 Open questions:
 
