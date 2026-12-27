@@ -1,14 +1,18 @@
 // Spike for RAID A4 and R1: is the CV passage Claude returns for each field verbatim text from the
 // CV, and how long and how large is one extraction call?
-// Usage: node extract-profile.mjs <cv.pdf> <out-dir> [model]
+// Usage: node extract-profile.mjs <cv.pdf> <out-dir> [model] [default|lean]
+// lean: the M1 design's minimal context (empty working folder, no MCP, no user settings,
+// the rules as the system prompt and only the CV on stdin).
 // The CV, its text and the profile are written only to <out-dir>, which must be inside data/.
 import { spawn } from "node:child_process";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { tmpdir } from "node:os";
 import { getDocumentProxy } from "unpdf";
 import { z } from "zod";
 
-const [input, outDir, model = "sonnet"] = process.argv.slice(2);
+const [input, outDir, model = "sonnet", mode = "default"] = process.argv.slice(2);
+const lean = mode === "lean";
 const file = basename(input);
 await mkdir(outDir, { recursive: true });
 
@@ -36,19 +40,19 @@ const Profile = z.object({
   languages: z.array(Item({ language: z.string() })),
 });
 
-const prompt = `Extract a candidate profile from the CV below.
+const system = `Extract a candidate profile from the CV the user sends.
 
 Rules:
 - Every item has a source: "file" is the CV file name, and "passage" is the shortest span of the CV text that supports the item.
 - Copy each passage exactly, character for character, from the CV text: same spelling, punctuation, symbols and case. Do not paraphrase, shorten with "...", or join text that is not next to each other.
 - Keep the content in the language it is written in. Do not translate.
-- Extract only what the CV states. Leave a list empty if the CV has nothing for it.
-
-CV file: ${file}
+- Extract only what the CV states. Leave a list empty if the CV has nothing for it.`;
+const cvPart = `CV file: ${file}
 CV text:
 <cv>
 ${cvText}
 </cv>`;
+const prompt = lean ? cvPart : `${system.replace("the CV the user sends", "the CV below")}\n\n${cvPart}`;
 
 const env = { ...process.env };
 delete env.ANTHROPIC_API_KEY;
@@ -60,11 +64,17 @@ const args = [
   "--json-schema", JSON.stringify(z.toJSONSchema(Profile, { target: "draft-7" })),
   "--tools", "",
   "--no-session-persistence",
+  ...(lean
+    ? ["--setting-sources", "project", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+       "--disable-slash-commands", "--system-prompt", system]
+    : []),
 ];
+const cwd = lean ? join(tmpdir(), "quarry-ai") : process.cwd();
+await mkdir(cwd, { recursive: true });
 
 const started = Date.now();
 const { code, stdout, stderr } = await new Promise((resolve) => {
-  const child = spawn("claude", args, { env, stdio: ["pipe", "pipe", "pipe"] });
+  const child = spawn("claude", args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
   let stdout = "", stderr = "";
   child.stdout.on("data", (d) => (stdout += d));
   child.stderr.on("data", (d) => (stderr += d));
@@ -80,7 +90,7 @@ if (!stdout.trim()) {
 
 const out = JSON.parse(stdout);
 const { session_id, uuid, result, structured_output, ...meta } = out;
-console.log(`exit ${code}, wall ${wallMs} ms, is_error ${out.is_error}, model ${model}`);
+console.log(`exit ${code}, wall ${wallMs} ms, is_error ${out.is_error}, model ${model}, mode ${mode}`);
 if (stderr) console.log(`stderr: ${stderr.trim()}`);
 console.log(`stdout ${stdout.length} chars; fields: ${Object.keys(out).join(", ")}`);
 console.log("meta:", JSON.stringify({ duration_ms: meta.duration_ms, num_turns: meta.num_turns, usage: meta.usage, total_cost_usd: meta.total_cost_usd }));
