@@ -1,0 +1,23 @@
+Núria Example
+
+nuria@example.com | github.com/nuria-example
+
+Work Experience
+
+Acme Robotics, Backend Intern, July 2023 - September 2023
+
+Built a REST API in Java and Spring Boot that serves telemetry from 40 warehouse robots to the operations dashboard
+
+Moved nightly report jobs to PostgreSQL, reducing their run time from 50 minutes to 8
+
+Education
+
+BSc in Computer Engineering, Universitat Fictícia de Barcelona, 2020 - 2024
+
+Skills
+
+Python, Java, Docker, Kubernetes, teamwork
+
+Languages
+
+Spanish, English

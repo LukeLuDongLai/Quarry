@@ -1,0 +1,26 @@
+Núria Example
+Barcelona, Spain | nuria@example.com | +34 600 000 000 | github.com/nuria-example
+Right to work in Spain, EU citizen
+Education
+Universitat Fictícia de Barcelona Sep 2020 – Jun 2024
+BSc in Computer Engineering | GPA: 3.8/4.0
+Experience
+Backend Intern | Acme Robotics Jul 2023 – Sep 2023
+• Built a REST API in Java and Spring Boot that serves telemetry from 40 warehouse
+robots to the operations dashboard
+• Wrote integration tests that cut failed releases from five a month to one, working
+with two senior engineers
+Projects
+TapasFinder Jan 2024 – May 2024
+• Designed a React app that ranks nearby restaurants, storing reviews offline in
+SQLite and syncing them when the phone reconnects
+• Presented the app to 60 people at the faculty’s demo day
+Publications and Awards
+• N. Example, J. Sample. “Low-Cost Path Planning for Warehouse Robots.” Fictional
+Conference on Robotics, 2024
+• First Prize, HackFictícia Barcelona 2023, among 45 teams
+Technical Skills
+Languages: Java (Spring Boot), Python, TypeScript
+Tools: Docker, Git
+Languages
+English (C1), Catalan (native), Spanish (fluent)
