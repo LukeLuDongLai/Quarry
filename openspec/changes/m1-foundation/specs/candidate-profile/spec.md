@@ -170,8 +170,8 @@ A confirmed version SHALL NOT be changed. It SHALL NOT be deleted on its own; on
 - **THEN** version N stays as it was, and my edits go into a new draft
 
 #### Scenario: No deleting a single version
-- **WHEN** I view the current or an earlier profile version
-- **THEN** the app offers no way to delete that version
+- **WHEN** I view the current profile version or the list of earlier versions
+- **THEN** the app offers no way to delete a single version
 
 ### Requirement: Discard a draft
 The app SHALL let me discard a draft. Discarding MUST leave the current version unchanged.
@@ -192,7 +192,7 @@ The app SHALL let me edit the current profile without uploading a CV. This opens
 - **THEN** the app opens a draft with the current version's fields and sources
 
 ### Requirement: Profile history
-The Profile page SHALL show the current version, the list of earlier versions with their confirmation dates, and the CV files each version came from.
+The Profile page SHALL show the current version, the list of earlier versions with their confirmation dates, and the CV files each version came from. Earlier versions are only listed; the page does not open their contents.
 
 #### Scenario: Viewing history
 - **WHEN** versions 1 and 2 are confirmed and I open the Profile page

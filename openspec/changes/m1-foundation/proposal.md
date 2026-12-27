@@ -72,7 +72,10 @@ None.
 - 2026-12-27: A manual retry reuses the chosen files until the page is reloaded, also after a usage limit (ai-engine, "Failed calls save nothing" and "Usage limit").
 - 2026-12-27: A job needs a company, title, location and JD text; only the URL is optional, and work mode starts as not stated (job-records, "Add a job by hand").
 - 2026-12-27: Accents count in the job fingerprint (job-records, "Dedup fingerprint").
+- 2026-12-27: Earlier profile versions are only listed, with their number, confirmation date and CV files; their contents cannot be opened in M1 (candidate-profile, "Profile history").
 
 ## Approval
 
-Not approved.
+Approved on 2026-12-27.
+
+Reason: I am the only user and want a working MVP first. The remaining review findings do not block its basic functions, and I do not want much design effort spent on handling user misuse.
