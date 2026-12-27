@@ -62,11 +62,15 @@ A draft SHALL NOT become the current profile until I confirm it. Only the latest
 - **THEN** the Profile page shows the previous version as current, or no profile if none exists
 
 ### Requirement: One draft at a time
-At most one draft SHALL exist at a time. While a draft exists, starting a new upload or an edit MUST first ask me to continue that draft or discard it.
+At most one draft SHALL exist at a time. While a draft exists, starting a new upload or an edit MUST first ask me to continue that draft or discard it. While an extraction runs, the app MUST NOT start another one.
 
 #### Scenario: Uploading while a draft exists
 - **WHEN** a draft exists and I start a new CV upload
 - **THEN** the app asks me to continue the existing draft or discard it, and creates no second draft
+
+#### Scenario: Uploading in a second tab during an extraction
+- **WHEN** an extraction is running and I upload a CV in another tab
+- **THEN** the app says an extraction is already running, and makes no second call to Claude
 
 ### Requirement: Review and edit a draft
 The review form SHALL let me edit, add and delete any field of a draft, and move a skill between hard skills and soft skills.
@@ -80,13 +84,21 @@ The review form SHALL let me edit, add and delete any field of a draft, and move
 - **THEN** the draft no longer contains that project
 
 ### Requirement: Field sources follow my edits
-Each field SHALL keep its source: the CV passage and file it came from, or "entered by me". A field I add, or an extracted field I edit, MUST have the source "entered by me".
+Each item SHALL keep its source: the CV passage and file it came from, or "entered by me". An item is one contact detail, education entry, experience or project heading (title, organisation and dates), highlight, skill, language or work authorisation. An item I add, or an extracted item in which I change any value, MUST have the source "entered by me". A language level has its own source, separate from its language.
 
-#### Scenario: Editing an extracted field
-- **WHEN** I change the text of an extracted field and confirm the draft
-- **THEN** the field's source is "entered by me", and the change appears in the diff for the new version
+#### Scenario: Editing an extracted item
+- **WHEN** I change the text of an extracted item and confirm the draft
+- **THEN** the item's source is "entered by me", and the change appears in the diff for the new version
 
-#### Scenario: Adding a field
+#### Scenario: Editing one highlight
+- **WHEN** I edit one highlight of an extracted experience and confirm the draft
+- **THEN** only that highlight's source is "entered by me"; the heading, the other highlights and the earlier version are unchanged
+
+#### Scenario: Adding a level to an extracted language
+- **WHEN** the CV lists Spanish without a level and I set it to B2
+- **THEN** Spanish keeps its CV passage and file, and the level's source is "entered by me"
+
+#### Scenario: Adding an item
 - **WHEN** I add a skill that no CV mentions
 - **THEN** the skill's source is "entered by me"
 
@@ -129,6 +141,10 @@ The app SHALL let me discard a draft. Discarding MUST leave the current version 
 #### Scenario: Discarding
 - **WHEN** I discard a draft
 - **THEN** the draft is gone and the current version is unchanged
+
+#### Scenario: Discarding an uploaded draft
+- **WHEN** I discard a draft created from an upload
+- **THEN** its CV files and their extracted text are deleted
 
 ### Requirement: Edit without a new CV
 The app SHALL let me edit the current profile without uploading a CV. This opens a draft based on the current version, which follows the same review and confirmation steps.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how I reach the web app: only from my own Mac, with no login, so personal data never leaves the machine through the app.
+Defines how I reach the web app: only from my own Mac, with no login. No other device can read my data through the app. What the app itself sends to Claude is defined by the features that call it.
 
 ## ADDED Requirements
 

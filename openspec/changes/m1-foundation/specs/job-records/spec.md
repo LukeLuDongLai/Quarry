@@ -32,7 +32,7 @@ Every job SHALL record its source, the date I added it, and the profile version 
 - **THEN** the job is stored with source "manual", today's date and no profile version
 
 ### Requirement: Dedup fingerprint
-Every job SHALL get a fingerprint from its company, title and location, each lowercased with punctuation and extra spaces removed. Seniority and level words in the title, such as Junior, Senior, I, II and III, MUST be kept. Adding a job whose fingerprint already exists MUST create nothing and show the existing job.
+Every job SHALL get a fingerprint from its company, title and location, each lowercased, with punctuation treated as a space and extra spaces removed. "+" and "#" are kept, so "C++", "C#" and "C" stay different. Seniority and level words in the title, such as Junior, Senior, I, II and III, MUST be kept. Adding a job whose fingerprint already exists MUST create nothing and show the existing job.
 
 #### Scenario: Adding the same job twice
 - **WHEN** I add a job with the same company, title and location as a stored job, differing only in case, punctuation or spacing

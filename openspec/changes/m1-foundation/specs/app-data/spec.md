@@ -24,3 +24,7 @@ The Settings page SHALL let me delete all the data the app has stored in one act
 #### Scenario: Uploading again after a reset
 - **WHEN** I reset all data after a profile version was confirmed
 - **THEN** the Profile page offers a CV upload again
+
+#### Scenario: Reset during an extraction
+- **WHEN** I try to reset while an extraction is running
+- **THEN** the app says an extraction is running, and deletes nothing

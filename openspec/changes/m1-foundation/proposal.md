@@ -58,6 +58,10 @@ None.
 - 2026-12-27: Confirmed profile versions cannot be deleted one by one. All app data (profiles, CV files, jobs and every later record) can be deleted at once after a confirmation, and version numbers then start at 1 again (app-data, "Reset all data").
 - 2026-12-27: CVs can be uploaded only until the first version is confirmed. Later changes are edits; starting again means resetting all data (candidate-profile, "Upload CVs").
 - 2026-12-27: Work authorisation and language levels are extracted when the CV states them, with their passage. Otherwise work authorisation starts with the default, and language levels are left for me (candidate-profile, "Details the CV states").
+- 2026-12-27: Sources are kept per item, not per value; a language level has its own source (candidate-profile, "Field sources follow my edits").
+- 2026-12-27: Only one extraction runs at a time, across tabs (candidate-profile, "One draft at a time").
+- 2026-12-27: A reset is refused while an extraction runs (app-data, "Reset all data").
+- 2026-12-27: "+" and "#" count in the job fingerprint (job-records, "Dedup fingerprint").
 
 ## Approval
 
