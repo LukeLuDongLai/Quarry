@@ -7,7 +7,7 @@ Turns my CVs into a structured, versioned profile that I check and confirm, with
 ## ADDED Requirements
 
 ### Requirement: Upload CVs
-The Profile page SHALL let me upload one or more CV files at once, each as PDF or DOCX. Uploaded files MUST be stored on this Mac in the `data/` folder.
+The Profile page SHALL let me upload one or more CV files at once, each as PDF or DOCX, while no profile version is confirmed. Once a version is confirmed, the app MUST NOT offer a CV upload: I change the profile by editing it, or start again by resetting all data. Uploaded files MUST be stored on this Mac in the `data/` folder.
 
 #### Scenario: Uploading a PDF and a DOCX together
 - **WHEN** I upload a PDF CV and a DOCX CV in one upload
@@ -16,6 +16,10 @@ The Profile page SHALL let me upload one or more CV files at once, each as PDF o
 #### Scenario: Uploading an unsupported file
 - **WHEN** I upload a file that is neither PDF nor DOCX
 - **THEN** the app rejects it, says which formats it accepts, and creates no draft
+
+#### Scenario: No upload after a confirmed version
+- **WHEN** a profile version is confirmed and I open the Profile page
+- **THEN** the page offers no CV upload and offers to edit the profile
 
 ### Requirement: Extract a draft profile with sources
 Claude SHALL extract a draft profile from the uploaded CVs with these fields: contact details and links, education, experience, projects, hard skills, soft skills and languages. Each extracted field MUST show the CV passage it came from and the file that holds it.
@@ -27,6 +31,17 @@ Claude SHALL extract a draft profile from the uploaded CVs with these fields: co
 #### Scenario: A CV in Spanish
 - **WHEN** I upload a CV written in Spanish
 - **THEN** the draft holds its content as written, without translating it
+
+### Requirement: Details the CV states
+When the CV states my work authorisation or a language level, Claude SHALL extract it with its CV passage and file. A language level is extracted only when the CV states it on the scale none, A2, B1, B2, C1, native; a level stated in other words, such as "fluent", is left empty for me to choose.
+
+#### Scenario: Work authorisation stated in the CV
+- **WHEN** the CV states my work authorisation
+- **THEN** the draft holds it as written, with its CV passage and file
+
+#### Scenario: Language level in other words
+- **WHEN** the CV says I speak Spanish "fluently"
+- **THEN** the draft lists Spanish with its passage, and its level is empty
 
 ### Requirement: Passages are checked against the CV
 The app SHALL check each extracted field's passage against the text of the file it names. A field whose passage is not found in that text MUST be marked "passage not found in CV" in the review form, and I can keep, edit or delete it.
@@ -76,11 +91,11 @@ Each field SHALL keep its source: the CV passage and file it came from, or "ente
 - **THEN** the skill's source is "entered by me"
 
 ### Requirement: Details a CV rarely states
-The review form SHALL let me enter work authorisation, language levels, salary floor and notes on the career gap. Language levels use the scale none, A2, B1, B2, C1, native. Salary floor is in gross euros per year. Work authorisation is free text.
+The review form SHALL let me enter or change work authorisation, language levels, salary floor and notes on the career gap. Language levels use the scale none, A2, B1, B2, C1, native. Salary floor is in gross euros per year. Work authorisation is free text.
 
 #### Scenario: Default work authorisation
-- **WHEN** I open the work authorisation field in a draft with no value yet
-- **THEN** it starts with "Right to work in Spain, no sponsorship needed", which I can edit
+- **WHEN** the CV does not state my work authorisation
+- **THEN** the draft's work authorisation starts as "Right to work in Spain, no sponsorship needed" with the source "entered by me", which I can edit
 
 #### Scenario: Language level outside the scale
 - **WHEN** I try to set a language level that is not none, A2, B1, B2, C1 or native
@@ -121,25 +136,6 @@ The app SHALL let me edit the current profile without uploading a CV. This opens
 #### Scenario: Starting an edit
 - **WHEN** I choose to edit the current profile
 - **THEN** the app opens a draft with the current version's fields and sources
-
-### Requirement: Same CV uploaded again
-Uploading a file whose content, under any name, is already in a confirmed version SHALL create no draft and no version, and the app MUST say it is already uploaded. A file whose extraction failed, or whose draft I discarded, does not count as uploaded. A set of files counts as already uploaded only if every file in it is.
-
-#### Scenario: Re-uploading a renamed file
-- **WHEN** I upload a file with the same content as a file in a confirmed version but a different name
-- **THEN** the app says it is already uploaded and creates no draft and no version
-
-#### Scenario: Re-uploading after a discarded draft
-- **WHEN** I discard a draft and upload the same file again
-- **THEN** the app extracts a new draft from it
-
-#### Scenario: Re-uploading after a failed extraction
-- **WHEN** an extraction fails and I upload the same file again
-- **THEN** the app extracts a draft from it
-
-#### Scenario: A set with one new file
-- **WHEN** I upload two files and only one of them is in a confirmed version
-- **THEN** the upload is not treated as already uploaded
 
 ### Requirement: Profile history
 The Profile page SHALL show the current version, the list of earlier versions with their confirmation dates, and the CV files each version came from.

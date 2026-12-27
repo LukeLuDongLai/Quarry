@@ -21,6 +21,6 @@ The Settings page SHALL let me delete all the data the app has stored in one act
 - **WHEN** I confirm a draft after a reset
 - **THEN** it is saved as version 1
 
-#### Scenario: Uploading a CV again after a reset
-- **WHEN** after a reset I upload a CV that was in a confirmed version before it
-- **THEN** the app extracts a draft from it instead of saying it is already uploaded
+#### Scenario: Uploading again after a reset
+- **WHEN** I reset all data after a profile version was confirmed
+- **THEN** the Profile page offers a CV upload again

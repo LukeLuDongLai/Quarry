@@ -7,7 +7,7 @@ Every later feature reads my confirmed profile and works on stored jobs, and eve
 ## What Changes
 
 - A Next.js web app that runs on my Mac, reachable only from it, with no login.
-- A Profile page: upload one or more PDF or DOCX CVs, review the profile Claude extracts with the CV passage behind each field, marked when the passage is not found in the CV, edit it, add what a CV rarely states, see the diff against the current version, and confirm it as a new version or discard it.
+- A Profile page: upload one or more PDF or DOCX CVs before the first version is confirmed, review the profile Claude extracts with the CV passage behind each field, marked when the passage is not found in the CV, edit it, add what a CV rarely states, see the diff against the current version, and confirm it as a new version or discard it. Later changes are edits.
 - Profile versioning: confirmed versions are numbered, never changed, and listed with their dates and source CV files.
 - A Jobs page: add a job by hand and list the jobs added, with a dedup fingerprint that keeps level words such as I and II.
 - The `AiEngine` interface with `ClaudeCodeCliEngine`, which runs the Claude Code CLI on my Pro login, validates every result against a Zod schema, and reports failures and usage limits without retrying.
@@ -52,10 +52,12 @@ None.
 
 - 2026-12-23: At most one profile draft exists at a time (candidate-profile, "One draft at a time").
 - 2026-12-23: A job can be added before any profile is confirmed; it is stored with no profile version (job-records, "Job record details").
-- 2026-12-26: A file counts as already uploaded only once it is in a confirmed version; after a failed extraction or a discarded draft it can be extracted again (candidate-profile, "Same CV uploaded again").
+- 2026-12-26: A file counts as already uploaded only once it is in a confirmed version; after a failed extraction or a discarded draft it can be extracted again (candidate-profile, "Same CV uploaded again") (superseded 2026-12-27, see below).
 - 2026-12-26: Each extracted passage is checked against the CV text; a field whose passage is not found is marked, and I keep, edit or delete it (candidate-profile, "Passages are checked against the CV").
 - 2026-12-26: Target roles and seniority are not profile fields; they belong to the M2 filters (candidate-profile, "Details a CV rarely states").
 - 2026-12-27: Confirmed profile versions cannot be deleted one by one. All app data (profiles, CV files, jobs and every later record) can be deleted at once after a confirmation, and version numbers then start at 1 again (app-data, "Reset all data").
+- 2026-12-27: CVs can be uploaded only until the first version is confirmed. Later changes are edits; starting again means resetting all data (candidate-profile, "Upload CVs").
+- 2026-12-27: Work authorisation and language levels are extracted when the CV states them, with their passage. Otherwise work authorisation starts with the default, and language levels are left for me (candidate-profile, "Details the CV states").
 
 ## Approval
 
