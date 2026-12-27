@@ -4,16 +4,30 @@ A single-user web app that finds, scores and tracks software engineering jobs in
 
 ## Setup
 
-<Prerequisites and install steps, filled once the project is scaffolded.>
+Needs macOS and Node.js 24 LTS.
 
-## Configuration
-
-<Environment variables in `.env`, filled once they exist.>
+```sh
+npm ci
+npm run db:migrate   # also after each update that adds a migration
+npx playwright install chromium   # only for the browser tests
+```
 
 ## Run
 
-<Commands for the web app and the daily pipeline, filled once they exist.>
+```sh
+npm run dev                  # development server
+npm run build && npm start   # production server
+```
+
+Open http://127.0.0.1:3000. The app accepts connections only from this Mac.
 
 ## Test
 
-<Lint, type check and test commands, filled once they exist.>
+```sh
+npm run lint
+npm run typecheck
+npm test           # Vitest
+npm run test:e2e   # Playwright: builds the app and runs it on port 3100 with a temporary data folder
+```
+
+These suites never call Claude.

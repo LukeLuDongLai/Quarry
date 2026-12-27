@@ -2,14 +2,14 @@
 
 ## 1. Local app and test setup
 
-- [ ] 1.1 Scaffold the TypeScript app in `src/app/layout.tsx` and the Profile, Jobs and Settings routes. Set up `package.json`, `package-lock.json`, `tsconfig.json` and ESLint with compatible stable versions. Bind both start scripts to 127.0.0.1. Verify a clean `npm ci`, lint, type check and production build on Node LTS.
-- [ ] 1.2 Configure `vitest.config.ts`, `playwright.config.ts` and the test scripts in `package.json`. Run Playwright with `QUARRY_AI_ENGINE=fake` and `QUARRY_DATA_DIR` set to a temporary folder, one test file at a time. Verify in `e2e/local-access.spec.ts` that all three routes open on loopback without login and tests leave the user's data directory untouched.
-- [ ] 1.3 Add setup, run and repeatable test commands to `README.md`. Add an `AGENTS.md` in each new code area as it is created, with its map, rules and commands. Follow the README from a clean install and verify both dev and production starts serve the pages locally.
+- [x] 1.1 Scaffold the TypeScript app in `src/app/layout.tsx` and the Profile, Jobs and Settings routes. Set up `package.json`, `package-lock.json`, `tsconfig.json` and ESLint with compatible stable versions. Bind both start scripts to 127.0.0.1. Verify a clean `npm ci`, lint, type check and production build on Node LTS.
+- [x] 1.2 Configure `vitest.config.ts`, `playwright.config.ts` and the test scripts in `package.json`. Run Playwright with `QUARRY_AI_ENGINE=fake` and `QUARRY_DATA_DIR` set to a temporary folder, one test file at a time. Verify in `e2e/local-access.spec.ts` that all three routes open on loopback without login and tests leave the user's data directory untouched.
+- [x] 1.3 Add setup, run and repeatable test commands to `README.md`. Add an `AGENTS.md` in each new code area as it is created, with its map, rules and commands. Follow the README from a clean install and verify both dev and production starts serve the pages locally.
 
 ## 2. Local storage
 
-- [ ] 2.1 Add Drizzle and the SQLite driver to `package.json` and its lockfile. Implement `src/core/db/client.ts` and `drizzle.config.ts`. Verify with `src/core/db/client.test.ts` that the driver loads on Node LTS and a temporary file opens with WAL and a busy timeout (ADR 0002).
-- [ ] 2.2 Define the six tables and their links in `src/core/db/schema.ts`, generate the first migration in `src/core/db/migrations/` and wire up `npm run db:migrate`. In `src/core/db/migrations.test.ts`, migrate an empty database twice and check the single draft, unique fingerprints, version numbers and file references. Make the Playwright set-up start each test file from an empty, migrated database. Document and run the migration command from `README.md`.
+- [x] 2.1 Add Drizzle and the SQLite driver to `package.json` and its lockfile. Implement `src/core/db/client.ts` and `drizzle.config.ts`. Verify with `src/core/db/client.test.ts` that the driver loads on Node LTS and a temporary file opens with WAL and a busy timeout (ADR 0002).
+- [x] 2.2 Define the six tables and their links in `src/core/db/schema.ts`, generate the first migration in `src/core/db/migrations/` and wire up `npm run db:migrate`. In `src/core/db/migrations.test.ts`, migrate an empty database twice and check the single draft, unique fingerprints, version numbers and file references. Make the Playwright set-up start each test file from an empty, migrated database. Document and run the migration command from `README.md`.
 
 ## 3. AI engine
 
