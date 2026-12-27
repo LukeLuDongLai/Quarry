@@ -37,7 +37,7 @@ None.
 ## Dependencies
 
 - RAID: A1, A2, A3, A4, A5, R1, R2, R3.
-- ADR: 0001, 0002, 0003 (proposed). How profile versions are stored is still open and becomes ADR 0004.
+- ADR: 0001, 0002, 0003. How profile versions are stored is still open and becomes ADR 0004.
 
 ## Impact
 

@@ -10,4 +10,4 @@ Status is `proposed` until I accept it. Never rewrite an accepted ADR: write a n
 | --- | --- | --- |
 | [0001](0001-nextjs-local-web-app.md) | TypeScript and Next.js for a local web app | accepted |
 | [0002](0002-sqlite-with-drizzle.md) | SQLite with Drizzle ORM | accepted |
-| [0003](0003-claude-code-cli-engine.md) | Claude through the Claude Code CLI on the Pro plan | proposed |
+| [0003](0003-claude-code-cli-engine.md) | Claude through the Claude Code CLI on the Pro plan | accepted |
