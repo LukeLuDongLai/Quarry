@@ -13,13 +13,35 @@ The Profile page SHALL let me upload one or more CV files at once, each as PDF o
 - **WHEN** I upload a PDF CV and a DOCX CV in one upload
 - **THEN** the app creates one draft profile from both files
 
+#### Scenario: No upload after a confirmed version
+- **WHEN** a profile version is confirmed and I open the Profile page
+- **THEN** the page offers no CV upload and offers to edit the profile
+
+### Requirement: Reject files that cannot be used
+The files of one upload are accepted or rejected together. The app MUST reject the upload, without calling Claude, when any file is not a PDF or DOCX, is damaged or password-protected, or holds no text, such as a scanned PDF, and when the files are larger than 10 MB in total. The message names each rejected file and the reason.
+
 #### Scenario: Uploading an unsupported file
 - **WHEN** I upload a file that is neither PDF nor DOCX
 - **THEN** the app rejects it, says which formats it accepts, and creates no draft
 
-#### Scenario: No upload after a confirmed version
-- **WHEN** a profile version is confirmed and I open the Profile page
-- **THEN** the page offers no CV upload and offers to edit the profile
+#### Scenario: One bad file among good ones
+- **WHEN** I upload a readable PDF CV together with a file of an unsupported format
+- **THEN** the app rejects the whole upload, names the unsupported file, creates no draft and makes no call to Claude
+
+#### Scenario: A file that cannot be read
+- **WHEN** I upload a PDF that is damaged, is password-protected or holds no text
+- **THEN** the app names the file and the reason, creates no draft and makes no call to Claude
+
+#### Scenario: An upload over the size limit
+- **WHEN** I choose files larger than 10 MB in total
+- **THEN** the app says the limit is 10 MB, and sends nothing
+
+### Requirement: Show that an extraction is running
+While an extraction runs, the upload form SHALL show that it is running and for how many seconds, and MUST NOT accept another submission.
+
+#### Scenario: Waiting for an extraction
+- **WHEN** I upload a CV and the extraction is still running
+- **THEN** the form shows a progress message with the elapsed seconds, and cannot be submitted again
 
 ### Requirement: Extract a draft profile with sources
 Claude SHALL extract a draft profile from the uploaded CVs with these fields: contact details and links, education with details such as a GPA, experience, projects, publications and awards, hard skills, soft skills and languages. Each extracted field MUST show the CV passage it came from and the file that holds it. The draft combines all uploaded CVs, and MUST list an item that several CVs state only once.

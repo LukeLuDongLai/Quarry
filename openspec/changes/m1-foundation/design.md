@@ -45,13 +45,13 @@ interface AiEngine {
   run<T>(task: { name: string; system: string; prompt: string; schema: ZodType<T>; model: string }): Promise<AiResult<T>>;
 }
 type AiResult<T> = { ok: true; value: T; inputTokens: number } | { ok: false; error: AiError };
-type AiError = { kind: "failed" | "invalid_output" | "usage_limit" | "not_logged_in"; message: string };
+type AiError = { kind: "failed" | "invalid_output" | "usage_limit" | "not_logged_in" | "cli_not_found"; message: string };
 ```
 
-- The engine returns errors as values and never throws for an expected failure. It never retries.
+- The engine returns errors as values and never throws for an expected failure. It starts `claude` once per call and never retries. Claude Code itself retries temporary API failures, up to 10 times by default; the timeout in decision 4 covers those retries.
 - `inputTokens` is the sum of the CLI's `input_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`. The smoke check reports it (R2).
 - `FakeEngine` returns canned values or errors for each task name. Vitest and Playwright use it. `QUARRY_AI_ENGINE=fake` selects it in the running app.
-- In the running app, `FakeEngine` picks its behaviour from the uploaded file's name in the prompt: `usage-limit.pdf`, `failed.pdf` and `invalid.pdf` return that error, `slow.pdf` waits a few seconds, and any other name succeeds at once. Playwright can then reach every state without a test-only page or route.
+- In the running app, `FakeEngine` picks its behaviour from the uploaded file's name in the prompt: `usage-limit.pdf`, `failed.pdf`, `invalid.pdf`, `not-logged-in.pdf` and `cli-not-found.pdf` return that error, `slow.pdf` waits a few seconds and succeeds, `passage-missing.pdf` returns one item whose passage is not in the CV, and any other name succeeds at once. A success is a result written for the two made-up CVs in `test-fixtures/`, uploaded alone or together, so its passages are found. The files with special names are copies of the PDF one. Playwright can then reach every state without a test-only page or route.
 - `ClaudeCodeCliEngine` is the only code that spawns `claude`.
 
 *Alternative:* throw exceptions. Callers would have to remember that a usage limit is not a bug, and the spec treats it differently from other failures.
@@ -82,10 +82,13 @@ When a later task needs a skill, such as job-description analysis in M2, the tas
 ### 4. Errors, usage limits and the CLI version (A3, R3)
 
 - An exit code other than 0, or `is_error: true`, is a failure. The spikes showed that `subtype` stays `"success"` even then.
-- `api_error` and `terminal_reason` decide the error kind:
-  - `no_credential` becomes `not_logged_in`;
-  - the usage-limit and rate-limit categories documented for Claude Code become `usage_limit`;
+- `api_error`, `api_error_status` and `terminal_reason` decide the error kind:
+  - `api_error` `rate_limit`, or status 429, becomes `usage_limit`. A 429 can also be a short throttle that is not my plan's limit; "try later" fits both;
+  - `api_error` `no_credential` or `authentication_failed` becomes `not_logged_in`;
+  - `terminal_reason` `structured_output_retry_exhausted` becomes `invalid_output`;
   - anything else becomes `failed`.
+- Only `no_credential` was seen in a spike. The other values come from the [Agent SDK reference](https://code.claude.com/docs/en/agent-sdk/typescript), read on 2026-12-27; that `claude -p` puts the same names in `api_error` is not tested (A3).
+- When the `claude` program is not found (spawn error `ENOENT`), also during the version check, the kind is `cli_not_found`, and the message says to check that Claude Code is installed. Any other spawn error is `failed`.
 - **Messages:** the app shows and logs a fixed text for each error kind, plus `api_error`, `terminal_reason` and the exit code. It never shows or logs the CLI's `result`, stderr, the prompt or a file path, because they can contain CV text or personal data.
 - A3 is accepted, so a usage limit the engine does not recognise shows as a generic failure, and nothing is saved.
 - A JSON result that does not parse, or a `structured_output` that does not validate against the Zod schema, is `invalid_output`.
@@ -100,7 +103,8 @@ When a later task needs a skill, such as job-description analysis in M2, the tas
 ### 5. CV text
 
 - PDF: unpdf. The stored text is the lines rebuilt from the pdf.js text items, which is the A5 method.
-- DOCX: mammoth's raw text. This half of A5 was accepted without a test.
+- DOCX: mammoth's raw text. It was accepted without a test (A8).
+- **Unreadable files:** an extractor that throws (a damaged or password-protected file), or a text that is empty after trimming (a scanned PDF), rejects the whole upload before the engine is called. The message names each such file and the reason, and never the extractor's own error text.
 - The text of each file is stored with the file. The passage check compares against the same text that was sent to Claude.
 - **What leaves the Mac:** the extraction sends Claude the text and names of the uploaded CVs, with the instructions and the output schema. It does not send the files themselves. Nothing else in M1 calls Claude.
 
@@ -192,7 +196,7 @@ Drizzle tables:
 
 - **Uploads:** an upload is offered only while there is no version and no draft. The server checks this again before the steps below, and refuses an upload from an outdated page without calling the engine. No transaction is open during the Claude call.
   1. Set an in-memory "extracting" flag. If it is already set, refuse the upload. The flag is cleared when the upload ends, whatever the result, and a restart clears it too. It lives on `globalThis`, so every route of the one Next.js process sees the same flag.
-  2. Keep the files in memory, extract their text and call the engine.
+  2. Keep the files in memory and extract their text. If any file is rejected (decision 5), stop here. Otherwise call the engine.
   3. If the call succeeded, empty `data/uploads/`, store the files as `data/uploads/<sha256>.<ext>`, and write `cv_files`, the draft and its file links in one transaction. If this step fails, empty `data/uploads/` again.
 
   A failed call has written nothing, so there is nothing to clean up. Emptying `data/uploads/` is safe, because with no version and no draft no file in it is in use. Only the app writes to that folder; CVs I keep in `data/cv/` myself are never touched.
@@ -205,6 +209,7 @@ Drizzle tables:
 ### 8. Jobs
 
 - **Fingerprint:** `company|title|location`. For each part, in this order: Unicode NFC, lowercase, replace punctuation except `+` and `#` with a space, collapse spaces, trim. Accents and level words are kept.
+- **Required fields:** the server action trims company, title, location and JD text, and refuses an empty one. The form shows which field is missing and keeps the values.
 - **Adding a job:** an insert that conflicts on `fingerprint` returns the existing job, and the page shows it.
 - **Profile version:** `profile_version` holds the current version number when the job is added, or null.
 
@@ -214,7 +219,11 @@ Drizzle tables:
 
 ### 10. Long calls (R1)
 
-The upload form disables itself while the extraction runs, and shows "Extracting your profile..." with the elapsed seconds. It uses React's pending state for server actions, so it needs no polling or job queue. `experimental.serverActions.bodySizeLimit` is `10mb`, because the Next.js default of 1 MB is too small for several CVs or one with a photo. The disabled form covers one tab. The flag in decision 7 covers the others: an upload there is refused with "An extraction is already running".
+The upload form disables itself while the extraction runs, and shows "Extracting your profile..." with the elapsed seconds. It uses React's pending state for server actions, so it needs no polling or job queue. The limit for one upload is 10 MB in total, because the Next.js default of 1 MB is too small for several CVs or one with a photo. The form checks it before sending, because a request over the Next.js limit fails without a useful message. `experimental.serverActions.bodySizeLimit` is `11mb`, which leaves room for the form data around the files.
+
+The form keeps the chosen files in component state, because React clears a file input after the action returns. "Retry" submits the same files again; after a reload I choose them again.
+
+The disabled form covers one tab. The flag in decision 7 covers the others: an upload there is refused with "An extraction is already running".
 
 ### 11. Reset
 
@@ -250,7 +259,8 @@ It does not delete the database file. This keeps the migrations applied, and lea
   - a publication, an award and a GPA;
   - SQLite, named only in a project;
   - names with accented characters, which covers the A5 note on accents.
-  My own CV is never a fixture.
+
+  Small bad files cover the rejections: a damaged PDF, a password-protected PDF and a PDF without text. My own CV is never a fixture.
 - **Opt-in smoke check:** `npm run smoke:ai` runs one real extraction from the two made-up CVs and prints pass or fail for each rule: the shared job listed once with both highlights, the empty level for "fluently", the stated work authorisation, the publication, award and GPA, and SQLite as a hard skill (A6, A7). `npm run smoke:ai -- <cv>...` runs one real extraction from my own CVs, without the rule checks. Both print whether the result is valid, the passage match counts, the input tokens (R2), the duration (R1) and the Claude Code version (R3).
 - **Manual checks in tasks.md:**
   - another device cannot connect;

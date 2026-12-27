@@ -39,7 +39,7 @@ None.
 
 ## Dependencies
 
-- RAID: A1, A2, A3, A4, A5, A6, A7, R1, R2, R3.
+- RAID: A1, A2, A3, A4, A5, A6, A7, A8, R1, R2, R3.
 - ADR: 0001, 0002, 0003, 0004.
 
 ## Impact
@@ -68,6 +68,10 @@ None.
 - 2026-12-27: Only English CVs are uploaded. A Spanish CV is made later by translating the finished English one (candidate-profile, "Upload CVs").
 - 2026-12-27: While a draft exists, the Profile page offers no upload and no new edit, only to continue or discard the draft (candidate-profile, "One draft at a time").
 - 2026-12-27: A passage counts as found only as whole words (candidate-profile, "Passages are checked against the CV").
+- 2026-12-27: An upload with an unsupported or unreadable file, or over 10 MB in total, is rejected as a whole (candidate-profile, "Reject files that cannot be used").
+- 2026-12-27: A manual retry reuses the chosen files until the page is reloaded, also after a usage limit (ai-engine, "Failed calls save nothing" and "Usage limit").
+- 2026-12-27: A job needs a company, title, location and JD text; only the URL is optional, and work mode starts as not stated (job-records, "Add a job by hand").
+- 2026-12-27: Accents count in the job fingerprint (job-records, "Dedup fingerprint").
 
 ## Approval
 

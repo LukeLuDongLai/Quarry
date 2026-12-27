@@ -21,14 +21,26 @@ Every AI result SHALL be checked against the fixed format for its task before an
 - **THEN** the upload shows an error, offers a retry and saves no draft
 
 ### Requirement: Failed calls save nothing
-When an AI call fails, the app SHALL show what happened and offer a retry. A failed call MUST save nothing.
+When an AI call fails, the app SHALL show what happened and offer a manual retry. The retry MUST use the files I already chose, as long as I have not reloaded or left the page. A call that runs longer than 5 minutes MUST be stopped and counts as failed. A failed call MUST save nothing.
 
 #### Scenario: The CLI fails
 - **WHEN** the call to Claude fails during an extraction
 - **THEN** the app shows what happened, offers a retry and saves no draft
 
+#### Scenario: Retrying with the same files
+- **WHEN** an extraction failed and I choose to retry on the same page
+- **THEN** the app starts a new extraction from the same files, without asking me to choose them again
+
+#### Scenario: A call that takes too long
+- **WHEN** a call to Claude has run for 5 minutes
+- **THEN** the app stops it, shows it as failed and saves no draft
+
+#### Scenario: Claude Code cannot be used
+- **WHEN** the Claude Code CLI is not installed or not signed in
+- **THEN** the app says which of the two it is and saves no draft
+
 ### Requirement: Usage limit
-When Claude reports a usage limit, the app SHALL say so and ask me to try later. It MUST NOT retry by itself.
+When Claude reports a usage limit, the app SHALL say so and ask me to try later. The manual retry stays available, but the app MUST NOT retry by itself.
 
 #### Scenario: Usage limit reached
 - **WHEN** Claude reports a usage limit during an extraction
