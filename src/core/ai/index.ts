@@ -1,5 +1,6 @@
 import type { AiEngine } from "./engine.ts";
 import { ClaudeCodeCliEngine } from "./claude-code-cli-engine.ts";
+import { fakeExtraction } from "./fake-extraction.ts";
 import { FakeEngine, fakeByFileName } from "./fake.ts";
 
 const shared = globalThis as { quarryAiEngine?: AiEngine };
@@ -8,6 +9,6 @@ const shared = globalThis as { quarryAiEngine?: AiEngine };
 export function getAiEngine(): AiEngine {
   return (shared.quarryAiEngine ??=
     process.env.QUARRY_AI_ENGINE === "fake"
-      ? new FakeEngine({ "extract-profile": fakeByFileName(() => ({})) })
+      ? new FakeEngine({ "extract-profile": fakeByFileName(fakeExtraction) })
       : new ClaudeCodeCliEngine());
 }

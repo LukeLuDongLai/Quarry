@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { Profile } from "../profile/schemas.ts";
 
 export const WORK_MODES = ["on-site", "hybrid", "remote", "not-stated"] as const;
 
@@ -15,7 +16,7 @@ export const cvFiles = sqliteTable("cv_files", {
 export const profileVersions = sqliteTable("profile_versions", {
   number: integer("number").primaryKey(),
   confirmedAt: text("confirmed_at").notNull(),
-  data: text("data", { mode: "json" }).notNull(),
+  data: text("data", { mode: "json" }).$type<Profile>().notNull(),
 });
 
 export const profileVersionFiles = sqliteTable(
@@ -34,7 +35,7 @@ export const profileDraft = sqliteTable(
     id: integer("id").primaryKey(),
     kind: text("kind", { enum: ["upload", "edit"] }).notNull(),
     baseVersion: integer("base_version").references(() => profileVersions.number),
-    data: text("data", { mode: "json" }).notNull(),
+    data: text("data", { mode: "json" }).$type<Profile>().notNull(),
     createdAt: text("created_at").notNull(),
   },
   (table) => [
