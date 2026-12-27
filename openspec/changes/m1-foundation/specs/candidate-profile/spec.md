@@ -22,11 +22,23 @@ The Profile page SHALL let me upload one or more CV files at once, each as PDF o
 - **THEN** the page offers no CV upload and offers to edit the profile
 
 ### Requirement: Extract a draft profile with sources
-Claude SHALL extract a draft profile from the uploaded CVs with these fields: contact details and links, education, experience, projects, hard skills, soft skills and languages. Each extracted field MUST show the CV passage it came from and the file that holds it.
+Claude SHALL extract a draft profile from the uploaded CVs with these fields: contact details and links, education with details such as a GPA, experience, projects, publications and awards, hard skills, soft skills and languages. Each extracted field MUST show the CV passage it came from and the file that holds it. The draft combines all uploaded CVs, and MUST list an item that several CVs state only once.
 
 #### Scenario: Every extracted field shows its source
 - **WHEN** extraction from a PDF CV and a DOCX CV finishes
 - **THEN** every field in the draft shows its CV passage and the name of its file
+
+#### Scenario: Publications, awards and GPA
+- **WHEN** the CV lists a publication, an award and a GPA
+- **THEN** the draft holds the publication and the award as separate items, and the GPA in the details of its education entry
+
+#### Scenario: A hard skill named only in a project
+- **WHEN** a project mentions SQLite and the CV's skills section does not
+- **THEN** the draft lists SQLite as a hard skill, with the passage that names it
+
+#### Scenario: The same experience in two CVs
+- **WHEN** two uploaded CVs describe the same job, each with one highlight the other lacks
+- **THEN** the draft lists the job once with both highlights, each showing the file it came from
 
 #### Scenario: A CV in Spanish
 - **WHEN** I upload a CV written in Spanish
@@ -84,7 +96,7 @@ The review form SHALL let me edit, add and delete any field of a draft, and move
 - **THEN** the draft no longer contains that project
 
 ### Requirement: Field sources follow my edits
-Each item SHALL keep its source: the CV passage and file it came from, or "entered by me". An item is one contact detail, education entry, experience or project heading (title, organisation and dates), highlight, skill, language or work authorisation. An item I add, or an extracted item in which I change any value, MUST have the source "entered by me". A language level has its own source, separate from its language.
+Each item SHALL keep its source: the CV passage and file it came from, or "entered by me". An item is one contact detail, education entry, experience or project heading (title, organisation and dates), highlight, publication or award, skill, language or work authorisation. An item I add, or an extracted item in which I change any value, MUST have the source "entered by me". A language level has its own source, separate from its language.
 
 #### Scenario: Editing an extracted item
 - **WHEN** I change the text of an extracted item and confirm the draft

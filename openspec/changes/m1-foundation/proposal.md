@@ -62,6 +62,8 @@ None.
 - 2026-12-27: Only one extraction runs at a time, across tabs (candidate-profile, "One draft at a time").
 - 2026-12-27: A reset is refused while an extraction runs (app-data, "Reset all data").
 - 2026-12-27: "+" and "#" count in the job fingerprint (job-records, "Dedup fingerprint").
+- 2026-12-27: Several CVs in one upload are combined into one draft, and an item they share is listed once (candidate-profile, "Extract a draft profile with sources").
+- 2026-12-27: The profile also holds publications and awards, and education details such as a GPA. Hard skills are taken from the whole CV, not only its skills section (candidate-profile, "Extract a draft profile with sources").
 
 ## Approval
 

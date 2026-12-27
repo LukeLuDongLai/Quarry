@@ -44,12 +44,14 @@ The repository has no code yet. The motivation and scope are in proposal.md; the
 interface AiEngine {
   run<T>(task: { name: string; system: string; prompt: string; schema: ZodType<T>; model: string }): Promise<AiResult<T>>;
 }
-type AiResult<T> = { ok: true; value: T } | { ok: false; error: AiError };
+type AiResult<T> = { ok: true; value: T; inputTokens: number } | { ok: false; error: AiError };
 type AiError = { kind: "failed" | "invalid_output" | "usage_limit" | "not_logged_in"; message: string };
 ```
 
 - The engine returns errors as values and never throws for an expected failure. It never retries.
+- `inputTokens` is the sum of the CLI's `input_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`. The smoke check reports it (R2).
 - `FakeEngine` returns canned values or errors for each task name. Vitest and Playwright use it. `QUARRY_AI_ENGINE=fake` selects it in the running app.
+- In the running app, `FakeEngine` picks its behaviour from the uploaded file's name in the prompt: `usage-limit.pdf`, `failed.pdf` and `invalid.pdf` return that error, `slow.pdf` waits a few seconds, and any other name succeeds at once. Playwright can then reach every state without a test-only page or route.
 - `ClaudeCodeCliEngine` is the only code that spawns `claude`.
 
 *Alternative:* throw exceptions. Callers would have to remember that a usage limit is not a bug, and the spec treats it differently from other failures.
@@ -106,7 +108,7 @@ When a later task needs a skill, such as job-description analysis in M2, the tas
 
 Two Zod schemas, each the only definition of its shape:
 
-- **`ExtractedProfile`** is the AI output format. Every item has `source: { file, passage }`, where `file` is a file number. Work authorisation and language levels are optional. A level is the scale enum or missing, and a stated level has its own `levelSource`.
+- **`ExtractedProfile`** is the AI output format. Every item has `source: { file, passage }`, where `file` is a file number. A highlight is only `{ file, text }`: its text is a verbatim copy of the whole bullet, and the app uses it as the passage too. `publicationsAndAwards` is a list of the same shape. An education entry has an optional `details` text for a GPA or honours. Work authorisation and language levels are optional. A level is the scale enum or missing, and a stated level has its own `levelSource`.
 - **`Profile`** is the stored format, with `schemaVersion: 1`. The app adds:
   - an `id` (UUID) to every item;
   - a `found` flag to every CV source;
@@ -114,6 +116,8 @@ Two Zod schemas, each the only definition of its shape:
 
   A source is either `{ kind: "cv", file, passage, found }`, where `file` is the sha256, or `{ kind: "me" }`.
 
+- **Model:** `sonnet`, the only model tested; it passed the third A4 run below. Extraction runs only on upload, so quota is not the reason. If later extractions reword or shorten highlights, compare `opus`.
+- **Several CVs:** one call gets all the files. The prompt says to combine them and to list an item they share once, with the fullest wording and the file that wording is in. Highlights are items too, so a job in two CVs keeps the different highlights of both.
 - **File numbers:** the prompt labels the files "File 1: CV.pdf", "File 2: CV.pdf". Claude returns the number, and the app stores the file's sha256. A number that is not in the list makes the result `invalid_output`. The review form adds "(2)" to a repeated name. Files with the same content in one upload are used once.
 - **Source per item:** changing any value of an item sets its source to `{ kind: "me" }` and keeps its ID. Highlights are items of their own. A language has `source` and `levelSource`. Moving a skill between hard and soft keeps its ID and source.
 
@@ -131,13 +135,11 @@ Example, with `a1…` for a file's sha256:
 "experience": [{
   "title": "Backend Intern", "organisation": "Acme", "dates": "Jul 2022 – Sep 2022",
   "source": { "file": 1, "passage": "Backend Intern | Acme Jul 2022 – Sep 2022" },
-  "highlights": [
-    { "text": "Built a REST API", "source": { "file": 1, "passage": "Built a REST API" } },
-    { "text": "Wrote tests", "source": { "file": 1, "passage": "Wrote tests" } }]
+  "highlights": [{ "file": 1, "text": "Built a REST API" }, { "file": 1, "text": "Wrote tests" }]
 }],
 "languages": [{ "language": "Spanish", "source": { "file": 1, "passage": "Spanish" } }]
 
-// 2. Profile, version 1: IDs and `found` added, file number replaced
+// 2. Profile, version 1: IDs and `found` added, file number replaced, highlight text used as its passage
 "experience": [{
   "id": "e1", "title": "Backend Intern", "organisation": "Acme", "dates": "Jul 2022 – Sep 2022",
   "source": { "kind": "cv", "file": "a1…", "passage": "Backend Intern | Acme Jul 2022 – Sep 2022", "found": true },
@@ -154,7 +156,17 @@ Example, with `a1…` for a file's sha256:
 // 4. Diff, by ID: h1 changed (text, source), l1 changed (level, levelSource)
 ```
 
-The prompt tells Claude to copy every passage character for character, and that a passage may run over a line break. It also says to list one hard skill per item: a combined entry such as "Java (Spring Boot)" becomes "Java" and "Spring Boot", each with the same passage. Without that rule, two runs on the same CV split the skills differently (26 items against 19), and a combined item would not match a job that names only one of the skills. The A4 spike found that 7 of 12 wrapped highlights cited only their first line. The new prompt asks for the whole passage, and the normalised match accepts line breaks. Whether Claude follows it is not tested yet: the lean run used the old prompt. One real run in tasks.md checks it by eye.
+The prompt tells Claude to:
+- copy every passage character for character, and write a space where it crosses a line break;
+- copy each highlight, publication and award in full, from its first word to its last, without rewording or dropping a part;
+- take hard skills from the whole CV, projects and experience included, and list each skill once;
+- list one hard skill per item: "Java (Spring Boot)" becomes "Java" and "Spring Boot", each with the same passage. A combined item would not match a job that names only one of them.
+
+**Why a highlight has no separate passage:** in the first two A4 runs, the passage of 7 of 12 and 8 of 13 highlights stopped at the first line. Worse, the text of 1 and 3 highlights was reworded or cut, and nothing was marked, because the short passage was in the CV. With one copy, a reworded highlight is not found in the CV and gets the mark. In the third run, with this prompt and format, all 13 highlights were complete and in the CV, and combined skills were split.
+
+The third run also showed two gaps. My CV's publications, awards and GPAs had no field, and skills named only in projects or experience, such as SQLite, were missing. The fields and the whole-CV rule above close them; they are not tested yet, so the real extraction in tasks.md checks them.
+
+A highlight cut short at its end, with nothing else changed, is still found in the CV and is not marked. I check that in the review form.
 
 *Alternative:* join the lines of each paragraph before the call. That needs a paragraph detector for every layout, and the text stored and shown would differ from what the PDF shows.
 
@@ -195,7 +207,7 @@ Drizzle tables:
 
 ### 10. Long calls (R1)
 
-The upload form disables itself while the extraction runs, and shows "Extracting your profile..." with the elapsed seconds. It uses React's pending state for server actions, so it needs no polling or job queue. The disabled form covers one tab. The flag in decision 7 covers the others: an upload there is refused with "An extraction is already running".
+The upload form disables itself while the extraction runs, and shows "Extracting your profile..." with the elapsed seconds. It uses React's pending state for server actions, so it needs no polling or job queue. `experimental.serverActions.bodySizeLimit` is `10mb`, because the Next.js default of 1 MB is too small for several CVs or one with a photo. The disabled form covers one tab. The flag in decision 7 covers the others: an upload there is refused with "An extraction is already running".
 
 ### 11. Reset
 
@@ -224,7 +236,7 @@ It does not delete the database file. This keeps the migrations applied, and lea
   - a failed call or a timeout leaves no rows and no files, and makes no second call;
   - a failed save after a successful call leaves no rows and no files;
   - discarding an uploaded draft leaves no files or text.
-- **Playwright:** the running app with `QUARRY_AI_ENGINE=fake`, for the scenarios in the specs.
+- **Playwright:** the running app with `QUARRY_AI_ENGINE=fake`, for the scenarios in the specs. `QUARRY_DATA_DIR` replaces `data/` with a temporary folder. Test files run one at a time, each from an empty, migrated database.
 - **Fixtures in `test-fixtures/`:** a made-up two-page PDF CV and DOCX CV, one with Spanish accented text. This covers the A5 note on accents. My own CV is never a fixture.
 - **Opt-in smoke check:** `npm run smoke:ai -- <cv>` runs one real extraction. It prints whether the result is valid, the passage match counts, the input tokens (R2), the duration (R1) and the Claude Code version (R3).
 - **Manual checks in tasks.md:**
@@ -239,7 +251,7 @@ It does not delete the database file. This keeps the migrations applied, and lea
 - [A custom system prompt drops Claude Code's own instructions] → The task prompts must say everything they need. The R2 spike showed structured output still works.
 - [A3: an unrecognised usage limit] → It shows as a generic failure, saves nothing and is not retried (RAID A3 accepted).
 - [R1: several CVs in one upload take longer than measured] → The pending state, the 5-minute timeout and one extraction at a time. One real run in tasks.md uploads two CVs and records the duration.
-- [A4: Claude still cites part of a wrapped line] → The passage is in the CV, so nothing is marked, but it is short. The review form shows it beside the item, and one real run in tasks.md checks the new prompt.
+- [A4: Claude rewords or shortens a highlight] → Rewording is marked "passage not found in CV". A cut at the end is not; I check it in review, and tasks.md checks one real extraction.
 - [A server action that runs for tens of seconds, as noted in ADR 0001] → Acceptable for one local user. Revisit if CV generation in M4 needs progress steps.
 - [The SQLite driver is a native module] → Check the install on the current Node LTS when the dependency is added, as AGENTS.md requires.
 
