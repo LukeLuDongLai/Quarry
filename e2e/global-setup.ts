@@ -15,11 +15,13 @@ function snapshot(): string {
     .join("\n");
 }
 
-/** Fails the run when a test touched my own data folder. */
+/** Fails the run when a test started Claude or touched my own data folder. */
 export default function globalSetup() {
   const before = snapshot();
   return () => {
+    const claudeCalled = existsSync(join(process.env.QUARRY_DATA_DIR!, "claude-was-called"));
     rmSync(process.env.QUARRY_DATA_DIR!, { recursive: true, force: true });
+    if (claudeCalled) throw new Error("The tests started Claude.");
     if (snapshot() !== before) throw new Error("The tests changed the data/ folder of the repository.");
   };
 }

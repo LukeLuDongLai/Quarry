@@ -19,6 +19,6 @@ export default defineConfig({
     command: `npm run db:migrate && npm run build && npm start -- -p ${port}`,
     url: `http://127.0.0.1:${port}/profile`,
     reuseExistingServer: false,
-    env: { QUARRY_AI_ENGINE: "fake", QUARRY_DATA_DIR: process.env.QUARRY_DATA_DIR },
+    env: { QUARRY_AI_ENGINE: "fake", QUARRY_DATA_DIR: process.env.QUARRY_DATA_DIR, PATH: `${join(import.meta.dirname, "e2e/bin")}:${process.env.PATH}` },
   },
 });

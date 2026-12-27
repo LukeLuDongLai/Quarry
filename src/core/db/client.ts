@@ -6,7 +6,7 @@ import * as schema from "./schema.ts";
 
 /** The folder that holds everything the app stores. Tests replace it with a temporary one. */
 export function defaultDataDir(): string {
-  return resolve(process.env.QUARRY_DATA_DIR || "data");
+  return resolve(/* turbopackIgnore: true */ process.env.QUARRY_DATA_DIR || "data");
 }
 
 export function databaseFile(dataDir: string): string {
