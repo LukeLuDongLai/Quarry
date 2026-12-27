@@ -12,6 +12,7 @@ Every later feature reads my confirmed profile and works on stored jobs, and eve
 - A Jobs page: add a job by hand and list the jobs added, with a dedup fingerprint that keeps level words such as I and II.
 - The `AiEngine` interface with `ClaudeCodeCliEngine`, which runs the Claude Code CLI on my Pro login, validates every result against a Zod schema, and reports failures and usage limits without retrying.
 - A fake engine for repeatable tests, and an opt-in smoke check against the real CLI.
+- A Settings page with a reset that deletes all app data in one step, after a confirmation. Single profile versions cannot be deleted.
 
 ## Capabilities
 
@@ -21,6 +22,7 @@ Every later feature reads my confirmed profile and works on stored jobs, and eve
 - `candidate-profile`: CV upload, extraction into a draft with sources, review and editing, versioning and the current profile that later features read.
 - `job-records`: manual job entry, the dedup fingerprint and the job list.
 - `ai-engine`: the single path for Claude calls, schema validation of results, failure and usage-limit handling, and test isolation.
+- `app-data`: deleting all the data the app has stored, in one step.
 
 ### Modified Capabilities
 
@@ -53,6 +55,7 @@ None.
 - 2026-12-26: A file counts as already uploaded only once it is in a confirmed version; after a failed extraction or a discarded draft it can be extracted again (candidate-profile, "Same CV uploaded again").
 - 2026-12-26: Each extracted passage is checked against the CV text; a field whose passage is not found is marked, and I keep, edit or delete it (candidate-profile, "Passages are checked against the CV").
 - 2026-12-26: Target roles and seniority are not profile fields; they belong to the M2 filters (candidate-profile, "Details a CV rarely states").
+- 2026-12-27: Confirmed profile versions cannot be deleted one by one. All app data (profiles, CV files, jobs and every later record) can be deleted at once after a confirmation, and version numbers then start at 1 again (app-data, "Reset all data").
 
 ## Approval
 

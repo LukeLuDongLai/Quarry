@@ -87,7 +87,7 @@ The review form SHALL let me enter work authorisation, language levels, salary f
 - **THEN** the form does not accept it
 
 ### Requirement: Confirm a draft as a new version
-Confirming a draft SHALL save it as a new profile version. Before I confirm, the app MUST show the fields added, removed and changed against the current version. Version numbers start at 1 and only increase.
+Confirming a draft SHALL save it as a new profile version. Before I confirm, the app MUST show the fields added, removed and changed against the current version. Version numbers start at 1 and only increase; after a reset of all data they start at 1 again.
 
 #### Scenario: Confirming the first draft
 - **WHEN** no profile exists and I confirm a draft
@@ -98,11 +98,15 @@ Confirming a draft SHALL save it as a new profile version. Before I confirm, the
 - **THEN** the app shows the fields added, removed and changed against version N, and confirming saves version N+1
 
 ### Requirement: Confirmed versions never change
-A confirmed version SHALL NOT be changed or deleted.
+A confirmed version SHALL NOT be changed. It SHALL NOT be deleted on its own; only a reset of all data deletes it.
 
 #### Scenario: Editing after confirmation
 - **WHEN** I edit the current profile after version N is confirmed
 - **THEN** version N stays as it was, and my edits go into a new draft
+
+#### Scenario: No deleting a single version
+- **WHEN** I view the current or an earlier profile version
+- **THEN** the app offers no way to delete that version
 
 ### Requirement: Discard a draft
 The app SHALL let me discard a draft. Discarding MUST leave the current version unchanged.
