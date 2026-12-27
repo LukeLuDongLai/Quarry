@@ -41,13 +41,13 @@
 
 ## 7. Manual jobs
 
-- [ ] 7.1 Implement `src/core/jobs/fingerprint.ts` per design §8. In `fingerprint.test.ts`, check case, composed and decomposed accents, accented against plain letters, punctuation, repeated and trailing spaces, seniority, I versus II, and C versus C++ versus C#.
-- [ ] 7.2 Implement insertion and listing in `src/core/jobs/records.ts`. In `records.test.ts`, check manual source, local date, optional URL, refusal of an empty or blank required field, null or current confirmed version at entry, and returning the existing job on conflict. Verify a later confirmation preserves the original job's version and that entry never fetches a URL or calls AI.
+- [x] 7.1 Implement `src/core/jobs/fingerprint.ts` per design §8. In `fingerprint.test.ts`, check case, composed and decomposed accents, accented against plain letters, punctuation, repeated and trailing spaces, seniority, I versus II, and C versus C++ versus C#.
+- [x] 7.2 Implement insertion and listing in `src/core/jobs/records.ts`. In `records.test.ts`, check manual source, local date, optional URL, refusal of an empty or blank required field, null or current confirmed version at entry, and returning the existing job on conflict. Verify a later confirmation preserves the original job's version and that entry never fetches a URL or calls AI.
 - [ ] 7.3 Build `src/app/jobs/page.tsx` and `actions.ts`. In `e2e/jobs.spec.ts`, add jobs with and without a URL, check all work modes and the default, name a missing required field and keep the entered values, reload the list, show the existing job on a duplicate and keep different levels separate.
 
 ## 8. Reset
 
-- [ ] 8.1 Implement `src/core/app-data/reset.ts` per design §11. In `reset.test.ts`, check refusal during a paused extraction, deletion of all app rows and uploads, preservation of migrations and user-owned files, recovery by repeating a failed reset, and version 1 after a fresh upload.
+- [x] 8.1 Implement `src/core/app-data/reset.ts` per design §11. In `reset.test.ts`, check refusal during a paused extraction, deletion of all app rows and uploads, preservation of migrations and user-owned files, recovery by repeating a failed reset, and version 1 after a fresh upload.
 - [ ] 8.2 Connect `src/app/settings/page.tsx` and `actions.ts` to reset. In `e2e/reset.spec.ts`, check the irreversible deletion notice, cancellation, refusal during extraction and confirmed reset. Revisit Profile and Jobs to verify empty history, available upload and an empty list.
 
 ## 9. Integration and acceptance

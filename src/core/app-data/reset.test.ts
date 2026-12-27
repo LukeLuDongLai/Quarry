@@ -1,0 +1,75 @@
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "vitest";
+import type { AppData } from "../db/client.ts";
+import { migrateDb } from "../db/migrate.ts";
+import { addJob, listJobs } from "../jobs/records.ts";
+import { getDraft, startEdit } from "../profile/draft.ts";
+import { uploadCvs } from "../profile/upload.ts";
+import { confirmDraft, listVersions } from "../profile/versions.ts";
+import { countingEngine, fixture, stored, tempApp } from "../test-app.ts";
+import { resetAllData } from "./reset.ts";
+
+const upload = (app: AppData) => uploadCvs(app, countingEngine().engine, [fixture("cv.pdf")]);
+const addOne = (app: AppData) => addJob(app, { company: "Acme", title: "Engineer", location: "Barcelona", workMode: "remote", url: "", jdText: "JD" });
+
+/** Two versions, a draft, a CV file and a job. */
+async function filledApp() {
+  const app = tempApp();
+  await upload(app);
+  confirmDraft(app);
+  startEdit(app);
+  confirmDraft(app);
+  startEdit(app);
+  addOne(app);
+  return app;
+}
+function expectEmpty(app: AppData) {
+  expect(listVersions(app)).toEqual([]);
+  expect(getDraft(app)).toBeUndefined();
+  expect(listJobs(app)).toEqual([]);
+  expect(stored(app)).toEqual({ files: [], rows: 0 });
+}
+
+test("deletes every version, draft, job and uploaded file", async () => {
+  const app = await filledApp();
+  expect(resetAllData(app)).toEqual({ ok: true });
+  expectEmpty(app);
+});
+
+test("keeps my own files and the applied migrations", async () => {
+  const app = await filledApp();
+  mkdirSync(join(app.dataDir, "cv"));
+  writeFileSync(join(app.dataDir, "cv", "mine.pdf"), "mine");
+  resetAllData(app);
+  expect(existsSync(join(app.dataDir, "cv", "mine.pdf"))).toBe(true);
+  expect(() => migrateDb(app.db)).not.toThrow();
+});
+
+test("the first version after a reset is version 1 again", async () => {
+  const app = await filledApp();
+  resetAllData(app);
+  expect(await upload(app)).toEqual({ ok: true });
+  expect(confirmDraft(app)).toEqual({ ok: true, number: 1 });
+});
+
+test("is refused while an extraction runs, and deletes nothing", async () => {
+  const app = tempApp();
+  addOne(app);
+  let resume!: () => void;
+  const { engine } = countingEngine(new Promise((resolve) => (resume = resolve)));
+  const running = uploadCvs(app, engine, [fixture("cv.pdf")]);
+  expect(resetAllData(app)).toMatchObject({ ok: false, message: expect.stringContaining("extraction is running") });
+  expect(listJobs(app)).toHaveLength(1);
+  resume();
+  expect(await running).toEqual({ ok: true });
+});
+
+test("a reset that fails can be run again to finish", async () => {
+  const app = await filledApp();
+  app.db.$client.exec("create trigger broken before delete on profile_versions begin select raise(abort, 'locked'); end");
+  expect(resetAllData(app)).toMatchObject({ ok: false, message: expect.stringContaining("again") });
+  app.db.$client.exec("drop trigger broken");
+  expect(resetAllData(app)).toEqual({ ok: true });
+  expectEmpty(app);
+});
