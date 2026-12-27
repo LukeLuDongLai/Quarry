@@ -13,6 +13,11 @@ export function databaseFile(dataDir: string): string {
   return join(dataDir, "quarry.db");
 }
 
+/** Holds the uploaded CVs. Only the app writes here. */
+export function uploadsDir(dataDir: string): string {
+  return join(dataDir, "uploads");
+}
+
 export function openDb(dataDir: string) {
   mkdirSync(dataDir, { recursive: true });
   const client = new Database(databaseFile(dataDir));
@@ -23,3 +28,14 @@ export function openDb(dataDir: string) {
 }
 
 export type Db = ReturnType<typeof openDb>;
+
+/** The database and the folder it lives in. Every module that reads or stores data takes this. */
+export type AppData = { db: Db; dataDir: string };
+
+const shared = globalThis as { quarryAppData?: AppData };
+
+/** The app's own data, opened once per process. */
+export function getAppData(): AppData {
+  const dataDir = defaultDataDir();
+  return (shared.quarryAppData ??= { db: openDb(dataDir), dataDir });
+}

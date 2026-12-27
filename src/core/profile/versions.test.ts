@@ -1,0 +1,45 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { countingEngine, fixture, tempApp } from "../test-app.ts";
+import { getDraft, saveDraft, startEdit } from "./draft.ts";
+import { uploadCvs } from "./upload.ts";
+import { confirmDraft, currentVersion, listVersions } from "./versions.ts";
+
+beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-27T10:00:00Z") }));
+afterEach(() => vi.useRealTimers());
+
+test("nothing is current until the first draft is confirmed as version 1", async () => {
+  const app = tempApp();
+  await uploadCvs(app, countingEngine().engine, [fixture("cv.pdf"), fixture("cv.docx")]);
+  expect(currentVersion(app)).toBeUndefined();
+  const { data } = getDraft(app)!;
+  expect(confirmDraft(app)).toEqual({ ok: true, number: 1 });
+  expect(getDraft(app)).toBeUndefined();
+  expect(currentVersion(app)).toMatchObject({ number: 1, confirmedAt: "2026-12-27T10:00:00.000Z", data });
+  expect(currentVersion(app)!.files.map((f) => f.originalName).sort()).toEqual(["cv.docx", "cv.pdf"]);
+});
+
+test("an edit changes the current profile only once it is confirmed, and never the earlier version", async () => {
+  const app = tempApp();
+  await uploadCvs(app, countingEngine().engine, [fixture("cv.pdf")]);
+  confirmDraft(app);
+  const first = currentVersion(app)!;
+  startEdit(app);
+  saveDraft(app, { ...first.data, careerGapNotes: "Moved country" });
+  expect(currentVersion(app)).toEqual(first);
+
+  vi.setSystemTime(new Date("2026-12-28T10:00:00Z"));
+  expect(confirmDraft(app)).toEqual({ ok: true, number: 2 });
+  expect(currentVersion(app)).toMatchObject({ number: 2, data: { careerGapNotes: "Moved country" } });
+  const { data, ...summary } = first;
+  expect(listVersions(app)).toEqual([{ number: 2, confirmedAt: "2026-12-28T10:00:00.000Z", files: first.files }, summary]);
+  // No page opens an earlier version, so its stored snapshot is read directly.
+  expect(JSON.parse(app.db.$client.prepare("select data from profile_versions where number = 1").pluck().get() as string)).toEqual(data);
+});
+
+test("confirming the same draft twice creates one version", async () => {
+  const app = tempApp();
+  await uploadCvs(app, countingEngine().engine, [fixture("cv.pdf")]);
+  confirmDraft(app);
+  expect(confirmDraft(app)).toMatchObject({ ok: false, message: expect.stringContaining("no longer exists") });
+  expect(listVersions(app)).toHaveLength(1);
+});
