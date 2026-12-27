@@ -10,7 +10,7 @@ Answer: every passage was verbatim. One call took about 19 seconds.
 
 ```sh
 npm install
-node extract-profile.mjs <cv.pdf> <out-dir> [model] [default|lean]   # model defaults to sonnet
+node extract-profile.mjs <cv.pdf> <out-dir> [model] [default|lean|verbatim]   # model defaults to sonnet
 ```
 
 `lean` runs the call the way the M1 design (decision 3) does: in an empty folder (`os.tmpdir()/quarry-ai/`), with `--setting-sources project --strict-mcp-config --mcp-config '{"mcpServers":{}}' --disable-slash-commands`, the rules as `--system-prompt` and only the CV on stdin. The rules and the schema are the same in both modes.
@@ -54,6 +54,21 @@ Question: does the minimal context of the M1 design (decision 3) change the extr
 | Contact, education, experience, projects | 4, 2, 1, 4 | 4, 2, 1, 4 |
 | Hard skills | 26 | 19 |
 
-- **The extraction is as good.** Every passage is verbatim, and the same contact, education, experience and project items are found. No passage crosses a line break, as in the first run.
+- **The passages are as good, the highlight texts are not.** Every passage is verbatim, and the same contact, education, experience and project items are found. No passage crosses a line break, as in the first run: 8 of 13 highlights cite only their first line. A later comparison of the highlight texts with the CV found that 3 of them were reworded or cut, against 1 in the first run. The passage check did not notice. One run per setup does not show whether the lean setup caused the difference.
 - **The skill count differs only in how skills are split.** 13 skills are the same in both runs. The first run split combined entries, such as "Java" and "Spring Boot"; the lean run kept them as one item, such as "Java (Spring Boot)". The 13 split skills of the first run are the 6 combined items of the lean run. The prompt does not say how to split skills, so this can change from run to run with either setup. The M1 design adds a rule for it.
 
+## Third run: highlights as one verbatim copy (2026-12-27, A4)
+
+Question: does Claude copy highlights in full when the text is also the passage? Pass if every highlight is complete and found in the CV. Same CV and model, run with `verbatim`: the lean setup, highlights as `{ file, text }` with no separate passage, and three added rules (passages may cross line breaks, highlights are copied in full, one hard skill per item).
+
+| Check | Result |
+| --- | --- |
+| Highlights whose text is in the CV | 13 of 13 |
+| Highlights that end where the CV's bullet ends | 13 of 13 |
+| Passages that match after normalising | 51 of 51 (43 as an exact substring; the others cross a line break) |
+| Combined hard skills split | Yes, 26 items |
+| Input tokens (cache creation) | 4,359 |
+| Wall time | 21.6 s |
+| Output tokens | 4,388 |
+
+Pass, so `opus` was not run. A highlight cut only at its end would still be found in the CV, so the app's check cannot catch that case; this script catches it by comparing with the CV's line ends.

@@ -1,8 +1,10 @@
 // Spike for RAID A4 and R1: is the CV passage Claude returns for each field verbatim text from the
 // CV, and how long and how large is one extraction call?
-// Usage: node extract-profile.mjs <cv.pdf> <out-dir> [model] [default|lean]
+// Usage: node extract-profile.mjs <cv.pdf> <out-dir> [model] [default|lean|verbatim]
 // lean: the M1 design's minimal context (empty working folder, no MCP, no user settings,
 // the rules as the system prompt and only the CV on stdin).
+// verbatim: lean, plus the planned M1 prompt: a highlight is one verbatim copy that is both its text
+// and its passage, passages may cross lines, and each hard skill is its own item.
 // The CV, its text and the profile are written only to <out-dir>, which must be inside data/.
 import { spawn } from "node:child_process";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -12,7 +14,8 @@ import { getDocumentProxy } from "unpdf";
 import { z } from "zod";
 
 const [input, outDir, model = "sonnet", mode = "default"] = process.argv.slice(2);
-const lean = mode === "lean";
+const verbatim = mode === "verbatim";
+const lean = mode === "lean" || verbatim;
 const file = basename(input);
 await mkdir(outDir, { recursive: true });
 
@@ -28,13 +31,14 @@ await writeFile(join(outDir, "cv-text.txt"), cvText);
 
 const Source = z.object({ file: z.string(), passage: z.string() });
 const Item = (shape) => z.object({ ...shape, source: Source });
+const Highlight = verbatim ? z.object({ file: z.string(), text: z.string() }) : Item({ text: z.string() });
 const Profile = z.object({
   contact: z.array(Item({ label: z.string(), value: z.string() })),
   education: z.array(Item({ degree: z.string(), institution: z.string(), dates: z.string() })),
   experience: z.array(
-    Item({ title: z.string(), organisation: z.string(), dates: z.string(), highlights: z.array(Item({ text: z.string() })) }),
+    Item({ title: z.string(), organisation: z.string(), dates: z.string(), highlights: z.array(Highlight) }),
   ),
-  projects: z.array(Item({ name: z.string(), dates: z.string(), highlights: z.array(Item({ text: z.string() })) })),
+  projects: z.array(Item({ name: z.string(), dates: z.string(), highlights: z.array(Highlight) })),
   hardSkills: z.array(Item({ name: z.string() })),
   softSkills: z.array(Item({ name: z.string() })),
   languages: z.array(Item({ language: z.string() })),
@@ -47,6 +51,10 @@ Rules:
 - Copy each passage exactly, character for character, from the CV text: same spelling, punctuation, symbols and case. Do not paraphrase, shorten with "...", or join text that is not next to each other.
 - Keep the content in the language it is written in. Do not translate.
 - Extract only what the CV states. Leave a list empty if the CV has nothing for it.`;
+const verbatimSystem = `${system}
+- A line break inside a sentence is only page layout. A passage may cross it: write a space there.
+- A highlight is one bullet or sentence, copied in full from its first word to its last, however many lines it covers. Its "text" is that exact copy, without the bullet symbol. Never shorten, reword or drop a part of it.
+- List one hard skill per item. A combined entry such as "Java (Spring Boot)" becomes "Java" and "Spring Boot", each with the same passage.`;
 const cvPart = `CV file: ${file}
 CV text:
 <cv>
@@ -66,7 +74,7 @@ const args = [
   "--no-session-persistence",
   ...(lean
     ? ["--setting-sources", "project", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
-       "--disable-slash-commands", "--system-prompt", system]
+       "--disable-slash-commands", "--system-prompt", verbatim ? verbatimSystem : system]
     : []),
 ];
 const cwd = lean ? join(tmpdir(), "quarry-ai") : process.cwd();
@@ -110,11 +118,23 @@ const fold = (s) =>
   s.replace(/[\u2013\u2014\u2212]/g, "-").replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'")
     .replace(/\u2022/g, " ").replace(/\s+/g, " ").trim();
 const foldedText = fold(cvText);
+// Highlights: is the text in the CV, and does it stop where the CV's own line stops?
 const sources = [];
+const highlights = [...parsed.data.experience, ...parsed.data.projects].flatMap((x) => x.highlights);
+const lines = cvText.split("\n");
+const lineEnds = new Set();
+let joined = "";
+for (const line of lines) { joined = fold(`${joined} ${line}`); lineEnds.add(joined.length); }
+const highlightReport = highlights.map((h) => {
+  const at = foldedText.indexOf(fold(h.text));
+  return { text: h.text, inCv: at >= 0, endsAtLineEnd: at >= 0 && lineEnds.has(at + fold(h.text).length) };
+});
+await writeFile(join(outDir, "highlight-report.json"), JSON.stringify(highlightReport, null, 2));
 const walk = (node, path) => {
   if (Array.isArray(node)) node.forEach((n, i) => walk(n, `${path}[${i}]`));
   else if (node && typeof node === "object") {
     if (node.source) sources.push({ path, ...node.source });
+    else if (node.file && node.text) sources.push({ path, file: node.file, passage: node.text });
     for (const [k, v] of Object.entries(node)) if (k !== "source") walk(v, `${path}.${k}`);
   }
 };
@@ -129,3 +149,5 @@ await writeFile(join(outDir, "passage-report.json"), JSON.stringify(report, null
 const count = (k) => report.filter((r) => r[k]).length;
 console.log(`passages: ${report.length}; file name right: ${count("fileOk")}; strict match: ${count("strict")}; normalised match: ${count("normalised")}`);
 for (const [section, items] of Object.entries(parsed.data)) console.log(`  ${section}: ${items.length}`);
+const ok = (k) => highlightReport.filter((h) => h[k]).length;
+console.log(`highlights: ${highlights.length}; text found in CV: ${ok("inCv")}; ends at a CV line end: ${ok("endsAtLineEnd")}`);
