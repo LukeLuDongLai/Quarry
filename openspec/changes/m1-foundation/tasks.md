@@ -52,7 +52,8 @@
 
 ## 9. Integration and acceptance
 
-- [ ] 9.1 Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` with isolated test data. Record each result in this file and verify the repeatable suites never start Claude.
+- [x] 9.1 Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` with isolated test data. Record each result in this file and verify the repeatable suites never start Claude.
+  - 2026-12-27, Node 24.22.3: `npm ci`, lint, type check and build passed; `npm test` 155 of 155; `npm run test:e2e` 25 of 25. The e2e run puts a stand-in `claude` first on the server's PATH and fails if anything starts it; nothing did. A unit test checks the same for fake mode.
 - [ ] 9.2 Manually check `npm run dev` and `npm start` on the Mac. Open each page without login and try the Mac's network address from another device on the same network. Record the date and connection results here.
 - [ ] 9.3 Opt-in only. On the Pro login without an API key, run `npm run smoke:ai` on the made-up CVs, then `npm run smoke:ai -- <cv>` on a real CV. Every rule check must pass (A6, A7). Record the date, rule results, validation result, match counts, input tokens, duration and CLI version here. Compare with RAID R2 and update the supported version in `src/core/ai/` only after a pass (R3).
 - [ ] 9.4 Opt-in only. Use `/profile` with a real CV and compare every highlight with the original, to its last word. Check that publications, awards and GPAs are present, and that skills named only in projects or experience are listed. Check that combined hard skills are split and retain their passage. Discard the draft without confirming it, so that 9.5 can upload again. Record the date and outcome here without personal data (A4).
