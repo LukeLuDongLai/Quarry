@@ -31,3 +31,5 @@ playwright/.cache/
 
 # Claude Code local settings
 .claude/settings.local.json
+# Claude Code agent worktrees
+.claude/worktrees/
