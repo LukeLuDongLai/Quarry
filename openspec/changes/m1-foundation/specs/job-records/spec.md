@@ -7,7 +7,7 @@ Stores the jobs I consider, each with a dedup fingerprint, so later features can
 ## ADDED Requirements
 
 ### Requirement: Add a job by hand
-The Jobs page SHALL let me add a job with company, title, location, work mode, an optional URL and the JD text, and SHALL list the jobs I have added.
+The Jobs page SHALL let me add a job with company, title, location, work mode (on-site, hybrid, remote or not stated), an optional URL and the JD text, and SHALL list the jobs I have added.
 
 #### Scenario: Adding a job
 - **WHEN** I fill in company, title, location, work mode and JD text, leave the URL empty, and save

@@ -28,6 +28,17 @@ Claude SHALL extract a draft profile from the uploaded CVs with these fields: co
 - **WHEN** I upload a CV written in Spanish
 - **THEN** the draft holds its content as written, without translating it
 
+### Requirement: Passages are checked against the CV
+The app SHALL check each extracted field's passage against the text of the file it names. A field whose passage is not found in that text MUST be marked "passage not found in CV" in the review form, and I can keep, edit or delete it.
+
+#### Scenario: Passage not found
+- **WHEN** extraction returns a field whose passage does not appear in the text of its file
+- **THEN** the review form marks that field "passage not found in CV" and lets me keep, edit or delete it
+
+#### Scenario: Every passage found
+- **WHEN** every passage appears in the text of its file
+- **THEN** no field is marked
+
 ### Requirement: Nothing is used before I confirm it
 A draft SHALL NOT become the current profile until I confirm it. Only the latest confirmed version is the current profile, and later features MUST read only the current profile.
 
@@ -65,7 +76,7 @@ Each field SHALL keep its source: the CV passage and file it came from, or "ente
 - **THEN** the skill's source is "entered by me"
 
 ### Requirement: Details a CV rarely states
-The review form SHALL let me enter target roles, seniority, work authorisation, language levels, salary floor and notes on the career gap. Language levels use the scale none, A2, B1, B2, C1, native. Salary floor is in gross euros per year. Work authorisation is free text.
+The review form SHALL let me enter work authorisation, language levels, salary floor and notes on the career gap. Language levels use the scale none, A2, B1, B2, C1, native. Salary floor is in gross euros per year. Work authorisation is free text.
 
 #### Scenario: Default work authorisation
 - **WHEN** I open the work authorisation field in a draft with no value yet
@@ -108,14 +119,22 @@ The app SHALL let me edit the current profile without uploading a CV. This opens
 - **THEN** the app opens a draft with the current version's fields and sources
 
 ### Requirement: Same CV uploaded again
-Uploading a file whose content is already uploaded, under any name, SHALL create no draft and no version, and the app MUST say it is already uploaded. A set of files counts as already uploaded only if every file in it is.
+Uploading a file whose content, under any name, is already in a confirmed version SHALL create no draft and no version, and the app MUST say it is already uploaded. A file whose extraction failed, or whose draft I discarded, does not count as uploaded. A set of files counts as already uploaded only if every file in it is.
 
 #### Scenario: Re-uploading a renamed file
-- **WHEN** I upload a file with the same content as an earlier upload but a different name
+- **WHEN** I upload a file with the same content as a file in a confirmed version but a different name
 - **THEN** the app says it is already uploaded and creates no draft and no version
 
+#### Scenario: Re-uploading after a discarded draft
+- **WHEN** I discard a draft and upload the same file again
+- **THEN** the app extracts a new draft from it
+
+#### Scenario: Re-uploading after a failed extraction
+- **WHEN** an extraction fails and I upload the same file again
+- **THEN** the app extracts a draft from it
+
 #### Scenario: A set with one new file
-- **WHEN** I upload two files and only one of them was uploaded before
+- **WHEN** I upload two files and only one of them is in a confirmed version
 - **THEN** the upload is not treated as already uploaded
 
 ### Requirement: Profile history
