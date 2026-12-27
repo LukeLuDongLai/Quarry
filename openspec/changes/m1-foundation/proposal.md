@@ -34,11 +34,12 @@ None.
 - Fetching a JD from a pasted URL, and AI extraction of job fields from pasted text.
 - Company and location alias tables; they arrive with filters and discovery.
 - The Agent SDK engine and API-key mode.
-- A user interface in any language but English. Spanish CVs are accepted and their content is extracted as written.
+- A user interface in any language but English.
+- CVs in any language but English as profile input. A Spanish CV is only an output, translated from the approved English version in M4.
 
 ## Dependencies
 
-- RAID: A1, A2, A3, A4, A5, R1, R2, R3.
+- RAID: A1, A2, A3, A4, A5, A6, A7, R1, R2, R3.
 - ADR: 0001, 0002, 0003, 0004.
 
 ## Impact
@@ -64,6 +65,9 @@ None.
 - 2026-12-27: "+" and "#" count in the job fingerprint (job-records, "Dedup fingerprint").
 - 2026-12-27: Several CVs in one upload are combined into one draft, and an item they share is listed once (candidate-profile, "Extract a draft profile with sources").
 - 2026-12-27: The profile also holds publications and awards, and education details such as a GPA. Hard skills are taken from the whole CV, not only its skills section (candidate-profile, "Extract a draft profile with sources").
+- 2026-12-27: Only English CVs are uploaded. A Spanish CV is made later by translating the finished English one (candidate-profile, "Upload CVs").
+- 2026-12-27: While a draft exists, the Profile page offers no upload and no new edit, only to continue or discard the draft (candidate-profile, "One draft at a time").
+- 2026-12-27: A passage counts as found only as whole words (candidate-profile, "Passages are checked against the CV").
 
 ## Approval
 

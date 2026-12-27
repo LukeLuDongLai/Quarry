@@ -7,7 +7,7 @@ Turns my CVs into a structured, versioned profile that I check and confirm, with
 ## ADDED Requirements
 
 ### Requirement: Upload CVs
-The Profile page SHALL let me upload one or more CV files at once, each as PDF or DOCX, while no profile version is confirmed. Once a version is confirmed, the app MUST NOT offer a CV upload: I change the profile by editing it, or start again by resetting all data. Uploaded files MUST be stored on this Mac in the `data/` folder.
+The Profile page SHALL let me upload one or more CV files at once, each as PDF or DOCX and written in English, while no profile version is confirmed and no draft exists. Once a version is confirmed, the app MUST NOT offer a CV upload: I change the profile by editing it, or start again by resetting all data. Uploaded files MUST be stored on this Mac in the `data/` folder.
 
 #### Scenario: Uploading a PDF and a DOCX together
 - **WHEN** I upload a PDF CV and a DOCX CV in one upload
@@ -40,10 +40,6 @@ Claude SHALL extract a draft profile from the uploaded CVs with these fields: co
 - **WHEN** two uploaded CVs describe the same job, each with one highlight the other lacks
 - **THEN** the draft lists the job once with both highlights, each showing the file it came from
 
-#### Scenario: A CV in Spanish
-- **WHEN** I upload a CV written in Spanish
-- **THEN** the draft holds its content as written, without translating it
-
 ### Requirement: Details the CV states
 When the CV states my work authorisation or a language level, Claude SHALL extract it with its CV passage and file. A language level is extracted only when the CV states it on the scale none, A2, B1, B2, C1, native; a level stated in other words, such as "fluent", is left empty for me to choose.
 
@@ -56,11 +52,15 @@ When the CV states my work authorisation or a language level, Claude SHALL extra
 - **THEN** the draft lists Spanish with its passage, and its level is empty
 
 ### Requirement: Passages are checked against the CV
-The app SHALL check each extracted field's passage against the text of the file it names. A field whose passage is not found in that text MUST be marked "passage not found in CV" in the review form, and I can keep, edit or delete it.
+The app SHALL check each extracted field's passage against the text of the file it names. A field whose passage is not found in that text MUST be marked "passage not found in CV" in the review form, and I can keep, edit or delete it. A passage counts as found only as whole words: "Java" is not found in "JavaScript", nor "C" in "C++" or "C#". An empty passage is never found.
 
 #### Scenario: Passage not found
 - **WHEN** extraction returns a field whose passage does not appear in the text of its file
 - **THEN** the review form marks that field "passage not found in CV" and lets me keep, edit or delete it
+
+#### Scenario: Passage only inside a longer word
+- **WHEN** extraction returns the skill "Java" with the passage "Java", and the CV contains only "JavaScript"
+- **THEN** the review form marks it "passage not found in CV"
 
 #### Scenario: Every passage found
 - **WHEN** every passage appears in the text of its file
@@ -74,11 +74,15 @@ A draft SHALL NOT become the current profile until I confirm it. Only the latest
 - **THEN** the Profile page shows the previous version as current, or no profile if none exists
 
 ### Requirement: One draft at a time
-At most one draft SHALL exist at a time. While a draft exists, starting a new upload or an edit MUST first ask me to continue that draft or discard it. While an extraction runs, the app MUST NOT start another one.
+At most one draft SHALL exist at a time. While a draft exists, the Profile page MUST offer to continue or discard it, and MUST NOT offer a CV upload or a new edit. An upload or edit started from an outdated page MUST be refused. While an extraction runs, the app MUST NOT start another one.
 
-#### Scenario: Uploading while a draft exists
-- **WHEN** a draft exists and I start a new CV upload
-- **THEN** the app asks me to continue the existing draft or discard it, and creates no second draft
+#### Scenario: Opening the Profile page while a draft exists
+- **WHEN** a draft exists and I open the Profile page
+- **THEN** it offers to continue or discard the draft, and offers no upload and no new edit
+
+#### Scenario: Starting from an outdated page
+- **WHEN** a draft exists and I submit an upload or start an edit from a page opened before it
+- **THEN** the app says a draft exists, keeps it unchanged and makes no call to Claude
 
 #### Scenario: Uploading in a second tab during an extraction
 - **WHEN** an extraction is running and I upload a CV in another tab

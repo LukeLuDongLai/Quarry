@@ -35,7 +35,7 @@ When Claude reports a usage limit, the app SHALL say so and ask me to try later.
 - **THEN** the app shows the usage-limit message and makes no further call
 
 ### Requirement: Tests never call Claude
-Repeatable tests SHALL make no call to Claude. A separate, opt-in smoke check SHALL extract a profile from a real CV through the Claude Code CLI.
+Repeatable tests SHALL make no call to Claude. A separate, opt-in smoke check SHALL extract a profile from a real CV through the Claude Code CLI. Without a CV, it SHALL use made-up CVs and check the extraction rules that only a real call can prove.
 
 #### Scenario: Running the test suite
 - **WHEN** I run the repeatable test suite
@@ -44,3 +44,7 @@ Repeatable tests SHALL make no call to Claude. A separate, opt-in smoke check SH
 #### Scenario: Running the smoke check
 - **WHEN** I run the opt-in smoke check with a real CV
 - **THEN** it extracts a profile through the Claude Code CLI and reports whether the result matches the profile format
+
+#### Scenario: Running the smoke check on the made-up CVs
+- **WHEN** I run the smoke check without naming a CV
+- **THEN** it extracts one profile from two made-up CVs and reports pass or fail for each extraction rule
