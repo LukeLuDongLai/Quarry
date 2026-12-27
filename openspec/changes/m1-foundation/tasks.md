@@ -13,9 +13,9 @@
 
 ## 3. AI engine
 
-- [ ] 3.1 Implement `AiEngine`, the result types and `FakeEngine` in `src/core/ai/` with the selector in `src/core/ai/index.ts`. In `src/core/ai/fake.test.ts`, return task-specific values and errors, check the behaviour chosen by file name (design §2), and fail the test if fake mode starts any Claude process, including a version check.
-- [ ] 3.2 Implement `src/core/ai/claude-code-cli-engine.ts` per design §§2–3 and ADR 0003. Use a fake child process in `src/core/ai/cli.test.ts` to check the empty working directory, flags, model, system prompt, Zod-derived draft-07 schema, stdin and excluded credentials (R2).
-- [ ] 3.3 Add validation, error mapping, timeout and version handling to `src/core/ai/claude-code-cli-engine.ts`. Test nonzero exits, `is_error` with a success subtype, each value in design §4's error mapping, a missing `claude` program, malformed JSON, invalid output, timeout and version drift in `cli.test.ts`. Assert the `inputTokens` sum, one attempt, process termination on timeout, one version lookup per process and no personal text in messages or logs (A3, R1, R3).
+- [x] 3.1 Implement `AiEngine`, the result types and `FakeEngine` in `src/core/ai/` with the selector in `src/core/ai/index.ts`. In `src/core/ai/fake.test.ts`, return task-specific values and errors, check the behaviour chosen by file name (design §2), and fail the test if fake mode starts any Claude process, including a version check.
+- [x] 3.2 Implement `src/core/ai/claude-code-cli-engine.ts` per design §§2–3 and ADR 0003. Use a fake child process in `src/core/ai/cli.test.ts` to check the empty working directory, flags, model, system prompt, Zod-derived draft-07 schema, stdin and excluded credentials (R2).
+- [x] 3.3 Add validation, error mapping, timeout and version handling to `src/core/ai/claude-code-cli-engine.ts`. Test nonzero exits, `is_error` with a success subtype, each value in design §4's error mapping, a missing `claude` program, malformed JSON, invalid output, timeout and version drift in `cli.test.ts`. Assert the `inputTokens` sum, one attempt, process termination on timeout, one version lookup per process and no personal text in messages or logs (A3, R1, R3).
 
 ## 4. CV text and profile extraction
 
