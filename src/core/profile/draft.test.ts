@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
 import type { AppData } from "../db/client.ts";
-import { countingEngine, fixture, stored, tempApp } from "../test-app.ts";
+import { confirmStoredDraft, countingEngine, fixture, stored, tempApp } from "../test-app.ts";
 import { diffProfiles } from "./diff.ts";
 import { discardDraft, getDraft, saveDraft, startEdit } from "./draft.ts";
 import type { Profile } from "./schemas.ts";
 import { uploadCvs } from "./upload.ts";
-import { confirmDraft, currentVersion } from "./versions.ts";
+import { currentVersion } from "./versions.ts";
 
 const upload = (app: AppData) => uploadCvs(app, countingEngine().engine, [fixture("cv.pdf")]);
 /** Saves the draft with a change made to a copy of it, as the review form does. */
@@ -19,7 +19,7 @@ function edit(app: AppData, change: (profile: Profile) => void): Profile {
 test("an edit starts from the current version, with its items, sources and files", async () => {
   const app = tempApp();
   await upload(app);
-  confirmDraft(app);
+  confirmStoredDraft(app);
   expect(startEdit(app)).toEqual({ ok: true });
   expect(getDraft(app)).toMatchObject({ kind: "edit", baseVersion: 1, data: currentVersion(app)!.data, files: currentVersion(app)!.files });
 });
@@ -29,7 +29,7 @@ test("an edit needs a confirmed version and no other draft", async () => {
   expect(startEdit(app)).toMatchObject({ ok: false });
   await upload(app);
   expect(startEdit(app)).toMatchObject({ ok: false, message: expect.stringContaining("draft already exists") });
-  confirmDraft(app);
+  confirmStoredDraft(app);
   startEdit(app);
   const changed = edit(app, (p) => { p.careerGapNotes = "Parental leave"; });
   expect(startEdit(app)).toMatchObject({ ok: false, message: expect.stringContaining("draft already exists") });
@@ -47,7 +47,7 @@ test("discarding an upload deletes the draft, its CV files and their text", asyn
 test("discarding an edit keeps the confirmed version and its files", async () => {
   const app = tempApp();
   await upload(app);
-  confirmDraft(app);
+  confirmStoredDraft(app);
   const before = currentVersion(app);
   startEdit(app);
   edit(app, (p) => p.projects.pop());
@@ -79,7 +79,7 @@ test("a form opened for an earlier draft cannot be saved over a newer one", asyn
 test("an optional field typed in and cleared again changes nothing", async () => {
   const app = tempApp();
   await uploadCvs(app, countingEngine().engine, [fixture("cv.docx")]);
-  confirmDraft(app);
+  confirmStoredDraft(app);
   startEdit(app);
   const { education } = getDraft(app)!.data;
   expect(education[0]).not.toHaveProperty("details");

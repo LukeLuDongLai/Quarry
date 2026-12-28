@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { countingEngine, fixture, tempApp } from "../test-app.ts";
+import { confirmStoredDraft, countingEngine, fixture, tempApp } from "../test-app.ts";
 import { startEdit } from "../profile/draft.ts";
 import { uploadCvs } from "../profile/upload.ts";
-import { confirmDraft } from "../profile/versions.ts";
 import { addJob, listJobs, type NewJob } from "./records.ts";
 
 const job: NewJob = { company: "Acme", title: "Engineer", location: "Barcelona", workMode: "hybrid", url: "", jdText: "Build things.\n\nIn Java." };
@@ -31,10 +30,10 @@ test("records the profile version at entry, and a later one does not change it",
   const app = tempApp();
   await uploadCvs(app, countingEngine().engine, [fixture("cv.pdf")]);
   addJob(app, { ...job, title: "Before" });
-  confirmDraft(app);
+  confirmStoredDraft(app);
   addJob(app, { ...job, title: "After" });
   startEdit(app);
-  confirmDraft(app);
+  confirmStoredDraft(app);
   expect(listJobs(app).map((j) => [j.title, j.profileVersion])).toEqual([["After", 1], ["Before", null]]);
 });
 

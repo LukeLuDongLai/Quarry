@@ -42,8 +42,8 @@ export async function discardDraftAction() {
   redirect("/profile");
 }
 
-export async function confirmDraftAction() {
-  const result = confirmDraft(getAppData());
+export async function confirmDraftAction(createdAt: string) {
+  const result = confirmDraft(getAppData(), createdAt);
   if (!result.ok) return result;
   revalidatePath("/profile");
   redirect("/profile");

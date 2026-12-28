@@ -111,7 +111,7 @@ A draft SHALL NOT become the current profile until I confirm it. Only the latest
 - **THEN** the Profile page shows the previous version as current, or no profile if none exists
 
 ### Requirement: One draft at a time
-At most one draft SHALL exist at a time. While a draft exists, the Profile page MUST offer to continue or discard it, and MUST NOT offer a CV upload or a new edit. An upload or edit started from an outdated page MUST be refused, and so MUST saving a review form that was opened for an earlier draft. While an extraction runs, the app MUST NOT start another one.
+At most one draft SHALL exist at a time. While a draft exists, the Profile page MUST offer to continue or discard it, and MUST NOT offer a CV upload or a new edit. An upload or edit started from an outdated page MUST be refused, and so MUST saving or confirming from a page that was opened for an earlier draft. While an extraction runs, the app MUST NOT start another one.
 
 #### Scenario: Opening the Profile page while a draft exists
 - **WHEN** a draft exists and I open the Profile page
@@ -124,6 +124,10 @@ At most one draft SHALL exist at a time. While a draft exists, the Profile page 
 #### Scenario: Saving a review form of an earlier draft
 - **WHEN** I discard a draft, upload another CV, and then save the review form of the first draft from another tab
 - **THEN** the app says that draft no longer exists, and keeps the new draft unchanged
+
+#### Scenario: Confirming from the page of an earlier draft
+- **WHEN** I discard a draft, upload another CV, and then confirm from the first draft's page in another tab
+- **THEN** the app says that draft no longer exists, creates no version, and keeps the new draft unchanged
 
 #### Scenario: Uploading in a second tab during an extraction
 - **WHEN** an extraction is running and I upload a CV in another tab

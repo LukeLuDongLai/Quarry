@@ -1,10 +1,9 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
 import { FakeEngine } from "../ai/fake.ts";
-import { countingEngine, fixture, stored, tempApp } from "../test-app.ts";
+import { confirmStoredDraft, countingEngine, fixture, stored, tempApp } from "../test-app.ts";
 import { discardDraft, getDraft } from "./draft.ts";
 import { isExtracting, uploadCvs } from "./upload.ts";
-import { confirmDraft } from "./versions.ts";
 
 const NOTHING = { files: [], rows: 0 };
 const sha = (file: string) => createHash("sha256").update(fixture(file).bytes).digest("hex");
@@ -58,7 +57,7 @@ test("an upload is refused once a version is confirmed", async () => {
   const app = tempApp();
   const { engine, calls } = countingEngine();
   await uploadCvs(app, engine, [fixture("cv.pdf")]);
-  confirmDraft(app);
+  confirmStoredDraft(app);
   expect(await uploadCvs(app, engine, [fixture("cv.docx")])).toMatchObject({ ok: false, message: expect.stringContaining("already confirmed") });
   expect(calls).toHaveLength(1);
 });

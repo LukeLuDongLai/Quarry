@@ -204,7 +204,7 @@ Drizzle tables:
 - **Discard:** the app deletes the draft. For an upload draft it also deletes the `cv_files` rows and empties `data/uploads/`: no version exists yet, so nothing else uses them.
 - **Confirm:** one transaction inserts version `max(number) + 1`, or 1 when the table is empty. It copies the draft's file links: an edit draft takes the files of its base version. Then it deletes the draft.
 - **Edit:** offered only while a version exists and no draft does; the server checks this again and refuses otherwise. A new draft copies the current version's `data`. Items keep their IDs, added items get new IDs, and a changed item gets the source `{ kind: "me" }` (decision 6).
-- **Save:** the review form sends the `created_at` of the draft it was opened for. If the stored draft has another one, the app refuses the save.
+- **Outdated pages:** the review form and the confirm page send the `created_at` of the draft they were opened for. If the stored draft has another one, the app refuses to save or confirm.
 - **Empty values:** when the app compares items, for their source or in the diff, an empty value is the same as a missing one.
 - **Diff:** for each section, the app compares items by ID: added, removed, or changed (a field value or the source differs). The details are compared field by field.
 - **The ADR 0004 note on "Same CV uploaded again":** that requirement was removed after the ADR was accepted. The `cv_files` table is still keyed by content hash, which gives sources a stable reference to a file; no upload rule depends on it now.

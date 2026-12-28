@@ -80,6 +80,6 @@ None.
 
 ## Approval
 
-Approved on 2026-12-27. Approved again on 2026-12-28 with one addition: choosing CV files in several steps and removing chosen files. Approved a third time on 2026-12-28 with the fixes from the code review: linked words, password-protected DOCX files, saving an earlier draft's form, and erasing deleted data from the database files (design §5, §7 and §11).
+Approved on 2026-12-27. Approved again on 2026-12-28 with one addition: choosing CV files in several steps and removing chosen files. Approved a third time on 2026-12-28 with the fixes from the code review: linked words, password-protected DOCX files, saving or confirming from an earlier draft's page, and erasing deleted data from the database files (design §5, §7 and §11).
 
 Reason: I am the only user and want a working MVP first. The remaining review findings do not block its basic functions, and I do not want much design effort spent on handling user misuse.

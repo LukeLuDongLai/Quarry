@@ -8,7 +8,7 @@ The candidate profile: extraction, draft, diff and versions.
 - `upload.ts`: the first upload, from reading the files to storing the draft. Holds the flag that allows one extraction at a time.
 - `draft.ts`: the single draft: edit, save, discard. `saveDraft` decides every source itself and ignores what the form sends; it refuses a form opened for an earlier draft.
 - `diff.ts`: the differences between two profiles, matched by item id.
-- `versions.ts`: confirms a draft and reads the current profile and the history.
+- `versions.ts`: confirms a draft, but not from a page opened for an earlier one, and reads the current profile and the history.
 
 Rules:
 - Later features read only `currentVersion()`, never the draft.

@@ -115,14 +115,18 @@ for (const [name, message] of [
   });
 }
 
-test("a review form of a discarded draft cannot be saved over a newer draft", async ({ page, context }) => {
+test("the review and confirm pages of a discarded draft cannot change or confirm a newer draft", async ({ page, context }) => {
   await uploadDraft(page);
   const outdated = await context.newPage();
   await outdated.goto("/profile?step=review");
+  const outdatedConfirm = await context.newPage();
+  await outdatedConfirm.goto("/profile?step=confirm");
   await discard(page);
   await uploadDraft(page, [cv("cv.docx")]);
   await outdated.getByRole("button", { name: "Save draft" }).click();
   await expect(outdated.getByText("This draft no longer exists")).toBeVisible();
+  await outdatedConfirm.getByRole("button", { name: "Confirm as version 1" }).click();
+  await expect(outdatedConfirm.getByText("This draft no longer exists")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("group", { name: "Education entry 1" }).getByLabel("Dates")).toHaveValue("2020 - 2024");
   await discard(page);

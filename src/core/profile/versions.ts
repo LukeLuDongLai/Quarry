@@ -26,11 +26,11 @@ export function listVersions(app: AppData): VersionSummary[] {
     .orderBy(desc(profileVersions.number)).all().map((version) => ({ ...version, files: filesOf(app, version.number) }));
 }
 
-/** Saves the draft as the next version. Versions are only ever inserted. */
-export function confirmDraft({ db }: AppData): { ok: true; number: number } | Refused {
+/** Saves the draft as the next version. Refused when the page showed an earlier draft, given by its `createdAt`. Versions are only ever inserted. */
+export function confirmDraft({ db }: AppData, createdAt: string): { ok: true; number: number } | Refused {
   return db.transaction((tx) => {
     const draft = tx.select().from(profileDraft).get();
-    if (!draft) return DRAFT_GONE;
+    if (draft?.createdAt !== createdAt) return DRAFT_GONE;
     const number = (tx.select({ last: max(profileVersions.number) }).from(profileVersions).get()?.last ?? 0) + 1;
     tx.insert(profileVersions).values({ number, confirmedAt: new Date().toISOString(), data: draft.data }).run();
     for (const { sha256 } of tx.select().from(profileDraftFiles).all()) tx.insert(profileVersionFiles).values({ number, sha256 }).run();

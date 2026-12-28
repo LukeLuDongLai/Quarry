@@ -94,7 +94,7 @@ function ConfirmStep({ draft, current }: { draft: Draft; current: ReturnType<typ
         )}
       <div className="row">
         <Link href="/profile?step=review">Back to the draft</Link>
-        <ActionButton action={confirmDraftAction}>Confirm as version {(current?.number ?? 0) + 1}</ActionButton>
+        <ActionButton action={confirmDraftAction.bind(null, draft.createdAt)}>Confirm as version {(current?.number ?? 0) + 1}</ActionButton>
       </div>
     </>
   );

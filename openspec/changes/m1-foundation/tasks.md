@@ -76,3 +76,5 @@
   - 2026-12-28: lint and type check passed; `npm test` 165 of 165; `npm run test:e2e` 28 of 28.
 - [x] 10.5 Opt-in only. Run `npm run smoke:ai` on the made-up CVs. Every rule must pass, the new one for the linked word included. Record the results here as in 9.3.
   - 2026-12-28, Claude Code 2.1.349 on the Pro login: 8 of 8 rules passed, output valid, 32 of 32 passages found, 4,396 input tokens, 14.9 s.
+- [x] 10.6 In `src/core/profile/versions.ts`, refuse a confirmation from the page of an earlier draft (design §7). Check in `versions.test.ts` and `e2e/upload.spec.ts`.
+  - 2026-12-28: lint and type check passed; `npm test` 166 of 166; `npm run test:e2e` 28 of 28.

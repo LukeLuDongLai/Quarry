@@ -6,8 +6,8 @@ import { migrateDb } from "../db/migrate.ts";
 import { addJob, listJobs } from "../jobs/records.ts";
 import { discardDraft, getDraft, startEdit } from "../profile/draft.ts";
 import { uploadCvs } from "../profile/upload.ts";
-import { confirmDraft, listVersions } from "../profile/versions.ts";
-import { countingEngine, fixture, stored, tempApp } from "../test-app.ts";
+import { listVersions } from "../profile/versions.ts";
+import { confirmStoredDraft, countingEngine, fixture, stored, tempApp } from "../test-app.ts";
 import { resetAllData } from "./reset.ts";
 
 const upload = (app: AppData) => uploadCvs(app, countingEngine().engine, [fixture("cv.pdf")]);
@@ -17,9 +17,9 @@ const addOne = (app: AppData) => addJob(app, { company: "Acme", title: "Engineer
 async function filledApp() {
   const app = tempApp();
   await upload(app);
-  confirmDraft(app);
+  confirmStoredDraft(app);
   startEdit(app);
-  confirmDraft(app);
+  confirmStoredDraft(app);
   startEdit(app);
   addOne(app);
   return app;
@@ -42,7 +42,7 @@ test("leaves nothing readable in the database files, also from a draft discarded
   await upload(app);
   discardDraft(app);
   await upload(app);
-  confirmDraft(app);
+  confirmStoredDraft(app);
   const holdsCv = () => readdirSync(app.dataDir).filter((name) => name.startsWith("quarry.db"))
     .some((name) => readFileSync(join(app.dataDir, name)).includes("nuria@example.com"));
   expect(holdsCv()).toBe(true);
@@ -73,7 +73,7 @@ test("the first version after a reset is version 1 again", async () => {
   const app = await filledApp();
   resetAllData(app);
   expect(await upload(app)).toEqual({ ok: true });
-  expect(confirmDraft(app)).toEqual({ ok: true, number: 1 });
+  expect(confirmStoredDraft(app)).toEqual({ ok: true, number: 1 });
 });
 
 test("is refused while an extraction runs, and deletes nothing", async () => {
