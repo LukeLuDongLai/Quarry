@@ -18,6 +18,7 @@ const RULES: Record<string, (profile: Profile) => boolean> = {
     has(experience[0].highlights.map((h) => h.text), "Built a REST API", "Wrote integration tests", "Moved nightly report jobs"),
   'Spanish spoken "fluently" has no level': ({ languages }) => languages.some((l) => l.language === "Spanish" && !l.level),
   "the stated work authorisation is copied": ({ workAuthorisation }) => workAuthorisation?.text === "Right to work in Spain, EU citizen",
+  "the address behind a linked word is a contact detail": ({ contact }) => has(contact.map((c) => c.value), "linkedin.com/in/nuria-example"),
   "the publication is listed": ({ publicationsAndAwards }) => has(publicationsAndAwards.map((p) => p.text), "Low-Cost Path Planning"),
   "the award is listed": ({ publicationsAndAwards }) => has(publicationsAndAwards.map((p) => p.text), "First Prize"),
   "the GPA is in the education details": ({ education }) => education.some((e) => e.details?.includes("3.8/4.0")),

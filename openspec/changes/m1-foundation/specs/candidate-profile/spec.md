@@ -40,7 +40,7 @@ The files of one upload are accepted or rejected together. The app MUST reject t
 - **THEN** the app rejects the whole upload, names the unsupported file, creates no draft and makes no call to Claude
 
 #### Scenario: A file that cannot be read
-- **WHEN** I upload a PDF that is damaged, is password-protected or holds no text
+- **WHEN** I upload a PDF or DOCX that is damaged, is password-protected or holds no text
 - **THEN** the app names the file and the reason, creates no draft and makes no call to Claude
 
 #### Scenario: An upload over the size limit
@@ -55,11 +55,15 @@ While an extraction runs, the upload form SHALL show that it is running and for 
 - **THEN** the form shows a progress message with the elapsed seconds, and cannot be submitted again
 
 ### Requirement: Extract a draft profile with sources
-Claude SHALL extract a draft profile from the uploaded CVs with these fields: contact details and links, education with details such as a GPA, experience, projects, publications and awards, hard skills, soft skills and languages. Each extracted field MUST show the CV passage it came from and the file that holds it. The draft combines all uploaded CVs, and MUST list an item that several CVs state only once.
+Claude SHALL extract a draft profile from the uploaded CVs with these fields: contact details and links, including the web or mail address behind a linked word, education with details such as a GPA, experience, projects, publications and awards, hard skills, soft skills and languages. Each extracted field MUST show the CV passage it came from and the file that holds it. The draft combines all uploaded CVs, and MUST list an item that several CVs state only once.
 
 #### Scenario: Every extracted field shows its source
 - **WHEN** extraction from a PDF CV and a DOCX CV finishes
 - **THEN** every field in the draft shows its CV passage and the name of its file
+
+#### Scenario: A linked word
+- **WHEN** the CV shows the word "LinkedIn" as a link and does not print its address
+- **THEN** the draft holds the address as a contact detail, with its source
 
 #### Scenario: Publications, awards and GPA
 - **WHEN** the CV lists a publication, an award and a GPA
@@ -107,7 +111,7 @@ A draft SHALL NOT become the current profile until I confirm it. Only the latest
 - **THEN** the Profile page shows the previous version as current, or no profile if none exists
 
 ### Requirement: One draft at a time
-At most one draft SHALL exist at a time. While a draft exists, the Profile page MUST offer to continue or discard it, and MUST NOT offer a CV upload or a new edit. An upload or edit started from an outdated page MUST be refused. While an extraction runs, the app MUST NOT start another one.
+At most one draft SHALL exist at a time. While a draft exists, the Profile page MUST offer to continue or discard it, and MUST NOT offer a CV upload or a new edit. An upload or edit started from an outdated page MUST be refused, and so MUST saving a review form that was opened for an earlier draft. While an extraction runs, the app MUST NOT start another one.
 
 #### Scenario: Opening the Profile page while a draft exists
 - **WHEN** a draft exists and I open the Profile page
@@ -116,6 +120,10 @@ At most one draft SHALL exist at a time. While a draft exists, the Profile page 
 #### Scenario: Starting from an outdated page
 - **WHEN** a draft exists and I submit an upload or start an edit from a page opened before it
 - **THEN** the app says a draft exists, keeps it unchanged and makes no call to Claude
+
+#### Scenario: Saving a review form of an earlier draft
+- **WHEN** I discard a draft, upload another CV, and then save the review form of the first draft from another tab
+- **THEN** the app says that draft no longer exists, and keeps the new draft unchanged
 
 #### Scenario: Uploading in a second tab during an extraction
 - **WHEN** an extraction is running and I upload a CV in another tab

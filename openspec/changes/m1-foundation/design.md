@@ -104,7 +104,8 @@ When a later task needs a skill, such as job-description analysis in M2, the tas
 
 - PDF: unpdf. The stored text is the lines rebuilt from the pdf.js text items, which is the A5 method.
 - DOCX: mammoth's raw text. It was accepted without a test (A8).
-- **Unreadable files:** an extractor that throws (a damaged or password-protected file), or a text that is empty after trimming (a scanned PDF), rejects the whole upload before the engine is called. The message names each such file and the reason, and never the extractor's own error text.
+- **Links:** the visible text does not hold the address behind a linked word such as "LinkedIn". The app reads the addresses from the PDF's link annotations and the DOCX's hyperlinks, and adds those the text does not print under a last line "Links:", as `LinkedIn: https://...`. They come last and not beside the word, because a highlight must stay an exact copy of its bullet.
+- **Unreadable files:** an extractor that throws (a damaged or password-protected file), or a text that is empty after trimming (a scanned PDF), rejects the whole upload before the engine is called. The message names each such file and the reason, and never the extractor's own error text. mammoth does not say that a DOCX is password-protected; the app recognises it by the `EncryptedPackage` stream Office stores it in.
 - The text of each file is stored with the file. The passage check compares against the same text that was sent to Claude.
 - **What leaves the Mac:** the extraction sends Claude the text and names of the uploaded CVs, with the instructions and the output schema. It does not send the files themselves. Nothing else in M1 calls Claude.
 
@@ -203,6 +204,8 @@ Drizzle tables:
 - **Discard:** the app deletes the draft. For an upload draft it also deletes the `cv_files` rows and empties `data/uploads/`: no version exists yet, so nothing else uses them.
 - **Confirm:** one transaction inserts version `max(number) + 1`, or 1 when the table is empty. It copies the draft's file links: an edit draft takes the files of its base version. Then it deletes the draft.
 - **Edit:** offered only while a version exists and no draft does; the server checks this again and refuses otherwise. A new draft copies the current version's `data`. Items keep their IDs, added items get new IDs, and a changed item gets the source `{ kind: "me" }` (decision 6).
+- **Save:** the review form sends the `created_at` of the draft it was opened for. If the stored draft has another one, the app refuses the save.
+- **Empty values:** when the app compares items, for their source or in the diff, an empty value is the same as a missing one.
 - **Diff:** for each section, the app compares items by ID: added, removed, or changed (a field value or the source differs). The details are compared field by field.
 - **The ADR 0004 note on "Same CV uploaded again":** that requirement was removed after the ADR was accepted. The `cv_files` table is still keyed by content hash, which gives sources a stable reference to a file; no upload rule depends on it now.
 
@@ -229,7 +232,8 @@ The disabled form covers one tab. The flag in decision 7 covers the others: an u
 
 The Settings page asks for confirmation in a dialog that lists what will be deleted. While an extraction runs, the app refuses the reset and says why; the 5-minute timeout limits the wait. Otherwise the app:
 1. deletes `data/uploads/`;
-2. deletes every row of every app table in one transaction.
+2. deletes every row of every app table in one transaction;
+3. runs `VACUUM` and truncates the write-ahead log, because SQLite keeps the content of deleted rows in its files. If another process is reading the database, the log cannot be truncated and this step fails.
 
 If a step fails, the page shows an error, and running the reset again finishes it.
 
@@ -255,13 +259,14 @@ It does not delete the database file. This keeps the migrations applied, and lea
 - **Playwright:** the running app with `QUARRY_AI_ENGINE=fake`, for the scenarios in the specs. `QUARRY_DATA_DIR` replaces `data/` with a temporary folder. Test files run one at a time, each from an empty, migrated database.
 - **Fixtures in `test-fixtures/`:** a made-up two-page PDF CV and a DOCX CV, both in English. Together they hold:
   - the same job in both, each with one highlight the other lacks;
+  - the word "LinkedIn" as a link, in both;
   - Spanish spoken "fluently", and a stated work authorisation;
   - a publication, an award and a GPA;
   - SQLite, named only in a project;
   - names with accented characters, which covers the A5 note on accents.
 
-  Small bad files cover the rejections: a damaged PDF, a password-protected PDF and a PDF without text. My own CV is never a fixture.
-- **Opt-in smoke check:** `npm run smoke:ai` runs one real extraction from the two made-up CVs and prints pass or fail for each rule: the shared job listed once with both highlights, the empty level for "fluently", the stated work authorisation, the publication, award and GPA, and SQLite as a hard skill (A6, A7). `npm run smoke:ai -- <cv>...` runs one real extraction from my own CVs, without the rule checks. Both print whether the result is valid, the passage match counts, the input tokens (R2), the duration (R1) and the Claude Code version (R3).
+  Small bad files cover the rejections: a damaged PDF, a password-protected PDF and DOCX, and a PDF without text. My own CV is never a fixture.
+- **Opt-in smoke check:** `npm run smoke:ai` runs one real extraction from the two made-up CVs and prints pass or fail for each rule: the shared job listed once with both highlights, the address behind the linked word, the empty level for "fluently", the stated work authorisation, the publication, award and GPA, and SQLite as a hard skill (A6, A7). `npm run smoke:ai -- <cv>...` runs one real extraction from my own CVs, without the rule checks. Both print whether the result is valid, the passage match counts, the input tokens (R2), the duration (R1) and the Claude Code version (R3).
 - **Manual checks in tasks.md:**
   - another device cannot connect;
   - the real CV extraction through the UI;

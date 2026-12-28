@@ -7,11 +7,15 @@ Lets me delete every piece of data the app has stored, in one step, so I can sta
 ## ADDED Requirements
 
 ### Requirement: Reset all data
-The Settings page SHALL let me delete all the data the app has stored in one action: every profile version and the draft, every uploaded CV file, every job, and every other record or file the app has saved in the `data/` folder. Before deleting, the app MUST ask me to confirm, and say what will be deleted and that it cannot be undone. If I cancel, nothing is deleted.
+The Settings page SHALL let me delete all the data the app has stored in one action: every profile version and the draft, every uploaded CV file, every job, and every other record or file the app has saved in the `data/` folder. The deleted data MUST NOT remain readable in the database files. Before deleting, the app MUST ask me to confirm, and say what will be deleted and that it cannot be undone. If I cancel, nothing is deleted.
 
 #### Scenario: Confirming a reset
 - **WHEN** profile versions, a draft, uploaded CV files and jobs exist, and I confirm a reset
 - **THEN** the Profile page shows no profile and no history, the Jobs page lists no jobs, and no uploaded CV file remains in `data/`
+
+#### Scenario: Nothing left in the database files
+- **WHEN** a reset has finished
+- **THEN** the text of the deleted CVs, profiles and jobs is no longer in the database file or its write-ahead log
 
 #### Scenario: Cancelling a reset
 - **WHEN** I start a reset and cancel at the confirmation

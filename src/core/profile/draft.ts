@@ -5,12 +5,13 @@ import { cvFiles, profileDraft, profileDraftFiles } from "../db/schema.ts";
 import type { Profile, Source } from "./schemas.ts";
 import { currentVersion, DRAFT_GONE, type CvFile, type Refused } from "./versions.ts";
 
-export type Draft = { kind: "upload" | "edit"; baseVersion: number | null; data: Profile; files: CvFile[] };
+/** `createdAt` tells one draft from the next. */
+export type Draft = { kind: "upload" | "edit"; baseVersion: number | null; data: Profile; createdAt: string; files: CvFile[] };
 
 export const DRAFT_EXISTS: Refused = { ok: false, message: "A draft already exists. Continue or discard it first." };
 
 export function getDraft({ db }: AppData): Draft | undefined {
-  const draft = db.select({ kind: profileDraft.kind, baseVersion: profileDraft.baseVersion, data: profileDraft.data }).from(profileDraft).get();
+  const draft = db.select({ kind: profileDraft.kind, baseVersion: profileDraft.baseVersion, data: profileDraft.data, createdAt: profileDraft.createdAt }).from(profileDraft).get();
   const files = db.select({ sha256: cvFiles.sha256, originalName: cvFiles.originalName }).from(profileDraftFiles)
     .innerJoin(cvFiles, eq(cvFiles.sha256, profileDraftFiles.sha256)).all();
   return draft && { ...draft, files };
@@ -28,9 +29,10 @@ export function startEdit(app: AppData): { ok: true } | Refused {
   return { ok: true };
 }
 
-export function saveDraft(app: AppData, edited: Profile): { ok: true } | Refused {
+/** Refused when the form was opened for an earlier draft, given by its `createdAt`. */
+export function saveDraft(app: AppData, createdAt: string, edited: Profile): { ok: true } | Refused {
   const draft = getDraft(app);
-  if (!draft) return DRAFT_GONE;
+  if (draft?.createdAt !== createdAt) return DRAFT_GONE;
   app.db.update(profileDraft).set({ data: withSources(draft.data, edited) }).run();
   return { ok: true };
 }
@@ -84,8 +86,8 @@ function withSources(stored: Profile, edited: Profile): Profile {
   };
 }
 
-/** An item's own values: highlights and a language's level have their own source. */
+/** An item's own values: highlights and a language's level have their own source. An empty value counts as missing. */
 function values(item: Item): string {
-  const own = Object.entries(item).filter(([key, value]) => !["source", "highlights", "level", "levelSource"].includes(key) && value !== undefined);
+  const own = Object.entries(item).filter(([key, value]) => !["source", "highlights", "level", "levelSource"].includes(key) && (value ?? "") !== "");
   return JSON.stringify(own.sort(([a], [b]) => a.localeCompare(b)));
 }

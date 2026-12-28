@@ -16,6 +16,7 @@ export function fakeExtraction({ prompt }: AiTask<unknown>): ExtractedProfile {
     contact: [
       { label: "Name", value: "Núria Example", source: from(main, "Núria Example") },
       { label: "Email", value: "nuria@example.com", source: from(main, "nuria@example.com") },
+      { label: "LinkedIn", value: "https://www.linkedin.com/in/nuria-example/", source: from(main, "LinkedIn: https://www.linkedin.com/in/nuria-example/") },
     ],
     education: [{
       degree: "BSc in Computer Engineering", institution: "Universitat Fictícia de Barcelona",

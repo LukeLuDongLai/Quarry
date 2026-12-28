@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import type { AppData } from "../db/client.ts";
 import { countingEngine, fixture, stored, tempApp } from "../test-app.ts";
+import { diffProfiles } from "./diff.ts";
 import { discardDraft, getDraft, saveDraft, startEdit } from "./draft.ts";
 import type { Profile } from "./schemas.ts";
 import { uploadCvs } from "./upload.ts";
@@ -11,7 +12,7 @@ const upload = (app: AppData) => uploadCvs(app, countingEngine().engine, [fixtur
 function edit(app: AppData, change: (profile: Profile) => void): Profile {
   const data = structuredClone(getDraft(app)!.data);
   change(data);
-  expect(saveDraft(app, data)).toEqual({ ok: true });
+  expect(saveDraft(app, getDraft(app)!.createdAt, data)).toEqual({ ok: true });
   return getDraft(app)!.data;
 }
 
@@ -59,9 +60,32 @@ test("discarding an edit keeps the confirmed version and its files", async () =>
 test("saving after the draft is gone says so", async () => {
   const app = tempApp();
   await upload(app);
-  const { data } = getDraft(app)!;
+  const { createdAt, data } = getDraft(app)!;
   discardDraft(app);
-  expect(saveDraft(app, data)).toMatchObject({ ok: false, message: expect.stringContaining("no longer exists") });
+  expect(saveDraft(app, createdAt, data)).toMatchObject({ ok: false, message: expect.stringContaining("no longer exists") });
+});
+
+test("a form opened for an earlier draft cannot be saved over a newer one", async () => {
+  const app = tempApp();
+  await upload(app);
+  const { createdAt, data } = getDraft(app)!;
+  discardDraft(app);
+  await uploadCvs(app, countingEngine().engine, [fixture("cv.docx")]);
+  const newer = getDraft(app);
+  expect(saveDraft(app, createdAt, data)).toMatchObject({ ok: false, message: expect.stringContaining("no longer exists") });
+  expect(getDraft(app)).toEqual(newer);
+});
+
+test("an optional field typed in and cleared again changes nothing", async () => {
+  const app = tempApp();
+  await uploadCvs(app, countingEngine().engine, [fixture("cv.docx")]);
+  confirmDraft(app);
+  startEdit(app);
+  const { education } = getDraft(app)!.data;
+  expect(education[0]).not.toHaveProperty("details");
+  const after = edit(app, (p) => { p.education[0].details = ""; });
+  expect(after.education[0].source).toEqual(education[0].source);
+  expect(diffProfiles(currentVersion(app)!.data, after)).toEqual([]);
 });
 
 test("editing one highlight changes only that highlight's source", async () => {

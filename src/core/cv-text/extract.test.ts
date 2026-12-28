@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { extractCvText } from "./extract.ts";
+import { extractCvText, withLinks } from "./extract.ts";
 
 const fixture = (file: string, name = file) => ({
   name,
@@ -31,7 +31,28 @@ test("a DOCX keeps the order of its paragraphs and its accents", async () => {
     "BSc in Computer Engineering, Universitat Fictícia de Barcelona, 2020 - 2024",
     "Skills",
     "Python, Java, Docker, Kubernetes, teamwork",
+    "Links:",
+    "LinkedIn: https://www.linkedin.com/in/nuria-example/",
   ]);
+});
+
+test.each(["cv.pdf", "cv.docx"])("%s gives the address behind a linked word, after the CV's own text", async (file) => {
+  expect(await textOf(file)).toMatch(/\n\nLinks:\nLinkedIn: https:\/\/www\.linkedin\.com\/in\/nuria-example\/$/);
+});
+
+test("an address the CV prints, and one that is not a web or mail address, are not listed again", () => {
+  const text = "nuria@example.com | GitHub.com/nuria, www.example.com";
+  expect(withLinks(text, [
+    { label: "nuria@example.com", url: "mailto:nuria@example.com" },
+    { label: "GitHub.com/nuria", url: "https://github.com/nuria/" },
+    { label: "www.example.com", url: "http://www.example.com" },
+    { label: "file", url: "file:///Users/me/cv.docx" },
+  ])).toBe(text);
+});
+
+test("a link whose address only starts like a printed one is listed, once", () => {
+  const link = { label: "Tapas\nFinder", url: "https://github.com/nuria" };
+  expect(withLinks("github.com/nuria/tapas", [link, link])).toBe("github.com/nuria/tapas\n\nLinks:\nTapas Finder: https://github.com/nuria");
 });
 
 test("the extension decides the type, in any case", async () => {
@@ -42,6 +63,7 @@ test.each([
   ["cv.txt", "is not a PDF or DOCX file"],
   ["damaged.pdf", "is damaged and cannot be read"],
   ["password.pdf", "is password-protected"],
+  ["password.docx", "is password-protected"],
   ["no-text.pdf", "holds no text; it may be a scan"],
 ])("%s is rejected: it %s", async (file, reason) => {
   expect(await extractCvText(fixture(file))).toEqual({ ok: false, reason });

@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import type { AppData } from "../db/client.ts";
+import { openDb, type AppData } from "../db/client.ts";
 import { migrateDb } from "../db/migrate.ts";
 import { addJob, listJobs } from "../jobs/records.ts";
-import { getDraft, startEdit } from "../profile/draft.ts";
+import { discardDraft, getDraft, startEdit } from "../profile/draft.ts";
 import { uploadCvs } from "../profile/upload.ts";
 import { confirmDraft, listVersions } from "../profile/versions.ts";
 import { countingEngine, fixture, stored, tempApp } from "../test-app.ts";
@@ -35,6 +35,29 @@ test("deletes every version, draft, job and uploaded file", async () => {
   const app = await filledApp();
   expect(resetAllData(app)).toEqual({ ok: true });
   expectEmpty(app);
+});
+
+test("leaves nothing readable in the database files, also from a draft discarded before", async () => {
+  const app = tempApp();
+  await upload(app);
+  discardDraft(app);
+  await upload(app);
+  confirmDraft(app);
+  const holdsCv = () => readdirSync(app.dataDir).filter((name) => name.startsWith("quarry.db"))
+    .some((name) => readFileSync(join(app.dataDir, name)).includes("nuria@example.com"));
+  expect(holdsCv()).toBe(true);
+  expect(resetAllData(app)).toEqual({ ok: true });
+  expect(holdsCv()).toBe(false);
+});
+
+test("says it did not finish while another process still reads the old data", async () => {
+  const app = await filledApp();
+  app.db.$client.pragma("busy_timeout = 0");
+  const reader = openDb(app.dataDir);
+  reader.$client.exec("begin; select * from cv_files");
+  expect(resetAllData(app)).toMatchObject({ ok: false, message: expect.stringContaining("again") });
+  reader.$client.close();
+  expect(resetAllData(app)).toEqual({ ok: true });
 });
 
 test("keeps my own files and the applied migrations", async () => {

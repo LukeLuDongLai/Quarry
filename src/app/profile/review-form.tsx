@@ -14,7 +14,7 @@ type Field<T> = { key: keyof T & string; label: string; long?: boolean };
 const ME: Source = { kind: "me" };
 const newItem = () => ({ id: crypto.randomUUID() as string, source: ME });
 
-export function ReviewForm({ initial, labels }: { initial: Profile; labels: Labels }) {
+export function ReviewForm({ createdAt, initial, labels }: { createdAt: string; initial: Profile; labels: Labels }) {
   const router = useRouter();
   const [profile, setProfile] = useState(initial);
   const [message, setMessage] = useState<{ error: boolean; text: string }>();
@@ -34,7 +34,7 @@ export function ReviewForm({ initial, labels }: { initial: Profile; labels: Labe
     event.preventDefault();
     const next = (event.nativeEvent.submitter as HTMLButtonElement | null)?.value;
     startTransition(async () => {
-      const result = await saveDraftAction(profile);
+      const result = await saveDraftAction(createdAt, profile);
       if (!result.ok) return setMessage({ error: true, text: result.message });
       setProfile(result.data);
       setMessage({ error: false, text: "Draft saved." });

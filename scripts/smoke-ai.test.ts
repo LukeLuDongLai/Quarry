@@ -20,7 +20,7 @@ const run = (change: (profile: ExtractedProfile) => void = () => {}, paths: stri
 test("a correct extraction of the made-up CVs passes every rule", async () => {
   const { passed, lines } = await run();
   expect(passed).toBe(true);
-  expect(lines.filter((line) => line.startsWith("PASS"))).toHaveLength(7);
+  expect(lines.filter((line) => line.startsWith("PASS"))).toHaveLength(8);
   expect(lines.filter((line) => line.startsWith("FAIL"))).toEqual([]);
 });
 
@@ -29,6 +29,7 @@ test.each<[string, (profile: ExtractedProfile) => void]>([
   ["shared job", (p) => p.experience[0].highlights.pop()],
   ["fluently", (p) => { p.languages[1].level = "C1"; }],
   ["work authorisation", (p) => { delete p.workAuthorisation; }],
+  ["linked word", (p) => p.contact.pop()],
   ["publication", (p) => p.publicationsAndAwards.shift()],
   ["award", (p) => p.publicationsAndAwards.pop()],
   ["GPA", (p) => { delete p.education[0].details; }],

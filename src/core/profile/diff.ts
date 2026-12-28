@@ -43,7 +43,7 @@ export function diffProfiles(before: Profile, after: Profile): ProfileChange[] {
     const previous = old.get(key);
     if (!previous) return [{ section, kind: "added", item, fields: [] }];
     const fields = Object.keys(values)
-      .filter((field) => previous.values[field] !== values[field])
+      .filter((field) => (previous.values[field] ?? "") !== (values[field] ?? ""))
       .map((field) => ({ field, before: previous.values[field], after: values[field] }));
     return fields.length ? [{ section, kind: "changed", item, fields }] : [];
   });

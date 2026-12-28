@@ -115,6 +115,19 @@ for (const [name, message] of [
   });
 }
 
+test("a review form of a discarded draft cannot be saved over a newer draft", async ({ page, context }) => {
+  await uploadDraft(page);
+  const outdated = await context.newPage();
+  await outdated.goto("/profile?step=review");
+  await discard(page);
+  await uploadDraft(page, [cv("cv.docx")]);
+  await outdated.getByRole("button", { name: "Save draft" }).click();
+  await expect(outdated.getByText("This draft no longer exists")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Education entry 1" }).getByLabel("Dates")).toHaveValue("2020 - 2024");
+  await discard(page);
+});
+
 test("an upload and an edit from an outdated page are refused", async ({ page, context }) => {
   const outdated = await context.newPage();
   await outdated.goto("/profile");

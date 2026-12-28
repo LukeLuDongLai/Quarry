@@ -75,8 +75,11 @@ None.
 - 2026-12-27: Earlier profile versions are only listed, with their number, confirmation date and CV files; their contents cannot be opened in M1 (candidate-profile, "Profile history").
 - 2026-12-28: Choosing more CV files adds to the files already chosen, and each chosen file can be removed before the upload (candidate-profile, "Choose files in several steps").
 
+- 2026-12-28: A reset also erases the deleted data from the database files (app-data, "Reset all data").
+- 2026-12-28: The number added to a repeated file name, as in "CV.pdf (2)", may differ between a draft and its confirmed version. I will not upload two different CVs with the same name.
+
 ## Approval
 
-Approved on 2026-12-27. Approved again on 2026-12-28 with one addition: choosing CV files in several steps and removing chosen files.
+Approved on 2026-12-27. Approved again on 2026-12-28 with one addition: choosing CV files in several steps and removing chosen files. Approved a third time on 2026-12-28 with the fixes from the code review: linked words, password-protected DOCX files, saving an earlier draft's form, and erasing deleted data from the database files (design §5, §7 and §11).
 
 Reason: I am the only user and want a working MVP first. The remaining review findings do not block its basic functions, and I do not want much design effort spent on handling user misuse.

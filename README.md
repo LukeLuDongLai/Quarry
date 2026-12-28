@@ -12,6 +12,10 @@ npm run db:migrate   # also after each update that adds a migration
 npx playwright install chromium   # only for the browser tests
 ```
 
+## Configuration
+
+No settings are needed. `QUARRY_DATA_DIR`, set in the shell, replaces `data/` as the folder for the database and the uploaded CVs; set it for `npm run db:migrate` too.
+
 ## Run
 
 ```sh

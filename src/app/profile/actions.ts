@@ -27,10 +27,10 @@ export async function startEditAction() {
   redirect("/profile?step=review");
 }
 
-export async function saveDraftAction(edited: unknown): Promise<{ ok: true; data: Profile } | { ok: false; message: string }> {
+export async function saveDraftAction(createdAt: string, edited: unknown): Promise<{ ok: true; data: Profile } | { ok: false; message: string }> {
   const profile = Profile.safeParse(edited);
   if (!profile.success) return { ok: false, message: "The draft was not saved: a value is not allowed." };
-  const result = saveDraft(getAppData(), profile.data);
+  const result = saveDraft(getAppData(), createdAt, profile.data);
   if (!result.ok) return result;
   revalidatePath("/profile");
   return { ok: true, data: getDraft(getAppData())!.data };

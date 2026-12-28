@@ -24,7 +24,7 @@ test("an edit changes the current profile only once it is confirmed, and never t
   confirmDraft(app);
   const first = currentVersion(app)!;
   startEdit(app);
-  saveDraft(app, { ...first.data, careerGapNotes: "Moved country" });
+  saveDraft(app, getDraft(app)!.createdAt, { ...first.data, careerGapNotes: "Moved country" });
   expect(currentVersion(app)).toEqual(first);
 
   vi.setSystemTime(new Date("2026-12-28T10:00:00Z"));

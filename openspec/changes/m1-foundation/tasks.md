@@ -66,3 +66,13 @@
   - 2026-12-28, checked by me against one real CV: passed.
 - [x] 9.5 Opt-in only. Use `/profile` with two CVs together before confirming a version, for example the PDF and a DOCX version of the same CV. Verify one extraction, elapsed time feedback, one draft, and no item listed twice. Record the date, duration and outcome here (R1).
   - 2026-12-28, two PDF CVs in one upload: passed, one draft from both files, no item listed twice, 30.7 s (request time in the dev server trace).
+
+## 10. Fixes from the code review
+
+- [x] 10.1 In `src/core/cv-text/extract.ts`, add the addresses behind linked words to the text and name a password-protected DOCX as such (design §5). Add the link to both made-up CVs, a `password.docx`, and a smoke rule for the link. Check in `extract.test.ts` and `smoke-ai.test.ts`.
+- [x] 10.2 In `src/core/profile/draft.ts` and `diff.ts`, treat an empty value as missing, and refuse a save from the form of an earlier draft (design §7). Check in `draft.test.ts` and `e2e/upload.spec.ts`.
+- [x] 10.3 In `src/core/app-data/reset.ts`, erase the deleted rows from the database files (design §11). Check in `reset.test.ts` that the CV text is no longer in them, also after an earlier discard, and that the reset reports a log it cannot truncate.
+- [x] 10.4 Run lint, type check, `npm test` and `npm run test:e2e`.
+  - 2026-12-28: lint and type check passed; `npm test` 165 of 165; `npm run test:e2e` 28 of 28.
+- [x] 10.5 Opt-in only. Run `npm run smoke:ai` on the made-up CVs. Every rule must pass, the new one for the linked word included. Record the results here as in 9.3.
+  - 2026-12-28, Claude Code 2.1.349 on the Pro login: 8 of 8 rules passed, output valid, 32 of 32 passages found, 4,396 input tokens, 14.9 s.

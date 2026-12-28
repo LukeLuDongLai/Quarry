@@ -23,7 +23,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
       <>
         <h1>Review the draft</h1>
         <p><Link href="/profile">Back to the profile</Link></p>
-        <ReviewForm initial={draft.data} labels={fileLabels(draft.files)} />
+        <ReviewForm key={draft.createdAt} createdAt={draft.createdAt} initial={draft.data} labels={fileLabels(draft.files)} />
       </>
     );
   if (draft && step === "confirm") return <ConfirmStep draft={draft} current={current} />;
