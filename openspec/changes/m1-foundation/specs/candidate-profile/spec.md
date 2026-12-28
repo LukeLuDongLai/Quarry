@@ -17,6 +17,17 @@ The Profile page SHALL let me upload one or more CV files at once, each as PDF o
 - **WHEN** a profile version is confirmed and I open the Profile page
 - **THEN** the page offers no CV upload and offers to edit the profile
 
+### Requirement: Choose files in several steps
+Before an upload, each choice of files MUST add to the files already chosen, so that I can take them from different folders. The form SHALL list every chosen file and let me remove each one.
+
+#### Scenario: Choosing files in several steps
+- **WHEN** I choose one CV and then choose another
+- **THEN** the form lists both files, and the upload sends both
+
+#### Scenario: Removing a chosen file
+- **WHEN** I have chosen two CVs and remove one of them
+- **THEN** the form lists only the other file, and the upload sends only that file
+
 ### Requirement: Reject files that cannot be used
 The files of one upload are accepted or rejected together. The app MUST reject the upload, without calling Claude, when any file is not a PDF or DOCX, is damaged or password-protected, or holds no text, such as a scanned PDF, and when the files are larger than 10 MB in total. The message names each rejected file and the reason.
 

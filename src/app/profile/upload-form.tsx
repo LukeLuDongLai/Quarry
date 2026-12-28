@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, type ChangeEvent } from "react";
 import type { UploadResult } from "@/core/profile/upload.ts";
 import { uploadAction } from "./actions.ts";
 
@@ -9,7 +9,7 @@ const LIMIT_BYTES = 10 * 1024 * 1024;
 
 export function UploadForm() {
   const router = useRouter();
-  // React clears the file input after an action, so the chosen files are kept here for a retry.
+  // The input replaces its files on every choice, and React clears it after an action, so the chosen files are kept here.
   const [files, setFiles] = useState<File[]>([]);
   const [result, submit, pending] = useActionState(async (): Promise<UploadResult> => {
     if (files.reduce((sum, file) => sum + file.size, 0) > LIMIT_BYTES)
@@ -20,15 +20,31 @@ export function UploadForm() {
     if (answer.ok) router.push("/profile?step=review");
     return answer;
   }, null);
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    const added = [...(event.target.files ?? [])];
+    setFiles((chosen) => [...chosen, ...added]);
+    // Without this, choosing a removed file again would not count as a change.
+    event.target.value = "";
+  }
+
   const failed = result && !result.ok ? result : null;
 
   return (
     <form action={submit}>
       <label>
         CV files (PDF or DOCX, in English, 10 MB in total)
-        <input type="file" multiple accept=".pdf,.docx" disabled={pending} onChange={(event) => setFiles([...(event.target.files ?? [])])} />
+        <input type="file" multiple accept=".pdf,.docx" disabled={pending} onChange={choose} />
       </label>
-      {files.length > 0 && <p>Chosen: {files.map((file) => file.name).join(", ")}</p>}
+      {files.length > 0 && (
+        <ul aria-label="Chosen files">
+          {files.map((file, index) => (
+            <li key={index}>
+              {file.name}{" "}
+              <button type="button" aria-label={`Remove ${file.name}`} disabled={pending} onClick={() => setFiles(files.filter((_, i) => i !== index))}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      )}
       <button disabled={pending || files.length === 0}>{failed?.retry ? "Retry" : "Upload and extract"}</button>
       {pending ? <Progress /> : failed && <p role="alert" className="error">{failed.message}</p>}
     </form>

@@ -73,9 +73,10 @@ None.
 - 2026-12-27: A job needs a company, title, location and JD text; only the URL is optional, and work mode starts as not stated (job-records, "Add a job by hand").
 - 2026-12-27: Accents count in the job fingerprint (job-records, "Dedup fingerprint").
 - 2026-12-27: Earlier profile versions are only listed, with their number, confirmation date and CV files; their contents cannot be opened in M1 (candidate-profile, "Profile history").
+- 2026-12-28: Choosing more CV files adds to the files already chosen, and each chosen file can be removed before the upload (candidate-profile, "Choose files in several steps").
 
 ## Approval
 
-Approved on 2026-12-27.
+Approved on 2026-12-27. Approved again on 2026-12-28 with one addition: choosing CV files in several steps and removing chosen files.
 
 Reason: I am the only user and want a working MVP first. The remaining review findings do not block its basic functions, and I do not want much design effort spent on handling user misuse.

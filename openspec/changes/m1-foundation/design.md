@@ -221,7 +221,7 @@ Drizzle tables:
 
 The upload form disables itself while the extraction runs, and shows "Extracting your profile..." with the elapsed seconds. It uses React's pending state for server actions, so it needs no polling or job queue. The limit for one upload is 10 MB in total, because the Next.js default of 1 MB is too small for several CVs or one with a photo. The form checks it before sending, because a request over the Next.js limit fails without a useful message. `experimental.serverActions.bodySizeLimit` is `11mb`, which leaves room for the form data around the files.
 
-The form keeps the chosen files in component state, because React clears a file input after the action returns. "Retry" submits the same files again; after a reload I choose them again.
+The form keeps the chosen files in component state, because a file input replaces its files on every choice and React clears it after the action returns. Each choice is added to that list and the input is emptied, so a removed file can be chosen again. The server already uses files with the same content once, so the form does not look for duplicates. "Retry" submits the same files again; after a reload I choose them again.
 
 The disabled form covers one tab. The flag in decision 7 covers the others: an upload there is refused with "An extraction is already running".
 

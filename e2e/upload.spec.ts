@@ -1,10 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { startFromEmptyDatabase } from "./empty-database.ts";
 import { chooseAndUpload, confirm, cv, discard, uploadDraft } from "./helpers.ts";
 
 startFromEmptyDatabase();
 
 const uploadField = /^CV files/;
+const chosenFiles = (page: Page) => page.getByRole("list", { name: "Chosen files" }).getByRole("listitem");
 
 test("a PDF and a DOCX become one draft, which can be continued or discarded", async ({ page }) => {
   await uploadDraft(page, [cv("cv.pdf"), cv("cv.docx")]);
@@ -19,6 +20,31 @@ test("a PDF and a DOCX become one draft, which can be continued or discarded", a
 
   await discard(page);
   await expect(page.getByLabel(uploadField)).toBeVisible();
+});
+
+test("files chosen one after the other are uploaded together", async ({ page }) => {
+  await page.goto("/profile");
+  await page.getByLabel(uploadField).setInputFiles([cv("cv.pdf")]);
+  await page.getByLabel(uploadField).setInputFiles([cv("cv.docx")]);
+  await expect(chosenFiles(page)).toHaveText([/cv\.pdf/, /cv\.docx/]);
+  await page.getByRole("button", { name: "Upload and extract" }).click();
+  await expect(page.getByText("in cv.pdf").first()).toBeVisible();
+  await expect(page.getByText("in cv.docx").first()).toBeVisible();
+  await discard(page);
+});
+
+test("a removed file is not uploaded, and can be chosen again", async ({ page }) => {
+  await page.goto("/profile");
+  await page.getByLabel(uploadField).setInputFiles([cv("cv.pdf"), cv("cv.docx")]);
+  await page.getByRole("button", { name: "Remove cv.docx" }).click();
+  await expect(chosenFiles(page)).toHaveText([/cv\.pdf/]);
+  await page.getByLabel(uploadField).setInputFiles([cv("cv.docx")]);
+  await expect(chosenFiles(page)).toHaveText([/cv\.pdf/, /cv\.docx/]);
+  await page.getByRole("button", { name: "Remove cv.docx" }).click();
+  await page.getByRole("button", { name: "Upload and extract" }).click();
+  await expect(page.getByText("in cv.pdf").first()).toBeVisible();
+  await expect(page.getByText("in cv.docx")).toHaveCount(0);
+  await discard(page);
 });
 
 test("a file over 1 MB is accepted", async ({ page }) => {
@@ -43,6 +69,7 @@ test("one unsupported or unreadable file rejects the whole upload and is named",
   await page.goto("/profile");
   await chooseAndUpload(page, [cv(), cv("notes.txt", "cv.txt")]);
   await expect(page.getByText(/notes\.txt is not a PDF or DOCX file.*Upload PDF or DOCX/)).toBeVisible();
+  await page.getByRole("button", { name: "Remove notes.txt" }).click();
   await page.getByLabel(uploadField).setInputFiles([cv("locked.pdf", "password.pdf")]);
   await page.getByRole("button", { name: "Upload and extract" }).click();
   await expect(page.getByText("locked.pdf is password-protected")).toBeVisible();
@@ -82,7 +109,7 @@ for (const [name, message] of [
     await page.getByRole("button", { name: "Retry" }).click();
     await expect.poll(() => sent).toBe(2);
     await expect(page.getByText(message)).toBeVisible();
-    await expect(page.getByText(`Chosen: ${name}`)).toBeVisible();
+    await expect(chosenFiles(page)).toHaveText([new RegExp(name)]);
     await page.reload();
     await expect(page.getByLabel(uploadField)).toBeVisible();
   });
