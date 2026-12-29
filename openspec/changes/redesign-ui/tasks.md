@@ -46,6 +46,16 @@ Each group ends with `npm run lint`, `npm run typecheck`, `npm test` and `npm ru
 - [x] 7.3 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` and `openspec validate redesign-ui --strict`, and record the results here. Result, 2026-12-29: lint and types pass, 172 unit tests and 44 browser tests pass, and the change is valid.
 - [x] 7.4 By hand, in my own browser with my own CV: upload, review beside the CV, confirm, look through every section, add and open a job. Fields grow with their text (A9). Record the date and result here, and update A9 in `docs/RAID.md`. Result, 2026-12-29: done in Chrome with two real CVs on a temporary data folder, which was then reset; I was satisfied with the result. That fields grow was measured separately with a made-up CV (A9).
 
+## 8. Findings of the code review
+
+- [x] 8.1 Fix the pane: the focus after closing and opening it, the scroll position for another job, the source of an item after saving, and a field that left the view in a narrow window. Check: `layout.spec.ts`, `cv-pane.spec.ts` and `profile-review.spec.ts`.
+- [x] 8.2 Show the source of a language level on the Profile page. Check: `cv-pane.spec.ts`.
+- [x] 8.3 Stack the areas under 1024 pixels, and fit the job table and long links in every window. Check: `layout.spec.ts` from 500 to 1440 pixels with 40 jobs, and `cv-pane.spec.ts` for every section at 500 and 720 pixels.
+- [x] 8.4 Keep a job that has the focus out from under the table header. Check: `layout.spec.ts`.
+- [x] 8.5 Open Details at a salary floor that cannot be saved. Check: `profile-review.spec.ts`.
+- [x] 8.6 Bring the styles and `docs/DESIGN.md` in line: fields of a draft, room for the buttons of a skill, the soft edge of the sidebar, text sizes and bold.
+- [x] 8.7 Run every check of 7.3 again, and record the results here. Result, 2026-12-30: lint and types pass, 172 unit tests and 51 browser tests pass, and the change is valid.
+
 ## Workflow follow-up
 
 - Archive `m1-foundation` first (D1), then compare the modified requirement of `candidate-profile` with the archived one, then archive this change.

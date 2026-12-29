@@ -11,13 +11,14 @@ The values (colors, sizes, fonts, radii, shadows) are only in the variables at t
 - Lists are in the main area. The details of one item open in the pane on the right, and the pane can be closed.
 - Content sits on white cards (`--card`) on the page background (`--ground`). The sidebar keeps its own color (`--sidebar`).
 - One card holds one thing: a job, a degree, a table. One-line items, such as skills, share a card. Never put a card inside a card.
-- On a narrow window the sidebar, main area and pane stack, and the page scrolls.
+- On a narrow window the sidebar, main area and pane stack, and the page scrolls. Opening an item then goes to the pane, and closing the pane goes back to the item.
+- A table leaves out its least important columns before it breaks words or scrolls sideways. The pane shows them.
 
 ## Type
 
 - `--font-app` is for everything the app says. `--font-quote` is only for text quoted from a CV or a job post, so the two are never confused.
 - Body text is `--text-body`. Use the other `--text-*` sizes by role, as named in `globals.css`, and add no sizes in between.
-- Bold is for page titles, section names, item titles and table headers. Titles inside table rows are not bold.
+- Bold is for page titles, section names, item titles, table headers, and the page or file that is selected. Titles inside table rows are not bold.
 - Sentence case everywhere. No all-caps labels.
 
 ## Color
@@ -28,8 +29,8 @@ The values (colors, sizes, fonts, radii, shadows) are only in the variables at t
 
 ## Behavior
 
-- Choosing an item opens the pane, switches to its file, scrolls to its passage and marks it.
-- A draft's fields look like text until the pointer or the focus is on them. "Delete" shows on that item only, in room kept free for it.
+- Choosing an item switches the pane to its file, scrolls to its passage and marks it. On Profile and Jobs it also opens the pane. In a draft it does not: there I choose an item by typing in it.
+- A draft's fields look like text until the pointer or the focus is on them. "Delete" shows on that item only, in room kept free for it. Items in a row, such as skills, keep that room on a line below the row.
 - The only motion is the pane sliding in when it is opened. It is off when the system asks for reduced motion.
 - Everything works with the keyboard, and the focus is always visible.
 - A button names what it does ("Save draft", not "Submit"). An error says what went wrong and what to do next.

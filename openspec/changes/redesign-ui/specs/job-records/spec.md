@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Open a job
-The Jobs page SHALL list the jobs in a table with title, company, work mode, location and the date added, the newest first. Choosing a job MUST show all its stored details and its JD text in the pane, and mark the job in the table. While the pane is open, the table may leave out the location and the date.
+The Jobs page SHALL list the jobs in a table with title, company, work mode, location and the date added, the newest first. Choosing a job MUST show all its stored details and its JD text in the pane, and mark the job in the table. While the pane is open, or in a window narrower than 640 pixels, the table may leave out the location and the date. While the pane is open beside it in a window at most 1200 pixels wide, it may also leave out the work mode.
 
 #### Scenario: Opening a job
 - **WHEN** I choose a job in the table

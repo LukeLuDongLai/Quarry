@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ExtractedProfile, Profile, Source } from "./schemas.ts";
+import { sourcedItems, type ExtractedProfile, type Profile, type Source } from "./schemas.ts";
 
 export type CvFileText = { name: string; sha256: string; text: string };
 export type PassageRange = { start: number; end: number };
@@ -34,16 +34,9 @@ export function passageFound(passage: string, text: string): boolean {
   return locatePassage(passage, text) !== undefined;
 }
 
-/** The range of every passage that is in its file, by item id. The level of a language is under `<id>:level`. */
+/** The range of every passage that is in its file, by the ids of `sourcedItems`. */
 export function passageRanges(profile: Profile, files: { sha256: string; text: string }[]): Record<string, PassageRange> {
-  const { contact, education, experience, projects, publicationsAndAwards, hardSkills, softSkills, languages, workAuthorisation } = profile;
-  const items: { id: string; source?: Source }[] = [
-    ...contact, ...education, ...experience, ...projects, ...publicationsAndAwards, ...hardSkills, ...softSkills, ...languages,
-    ...[...experience, ...projects].flatMap((entry) => entry.highlights),
-    ...languages.map(({ id, levelSource }) => ({ id: `${id}:level`, source: levelSource })),
-    ...(workAuthorisation ? [workAuthorisation] : []),
-  ];
-  return Object.fromEntries(items.flatMap(({ id, source }) => {
+  return Object.fromEntries(sourcedItems(profile).flatMap(({ id, source }) => {
     const text = source?.kind === "cv" && files.find(({ sha256 }) => sha256 === source.file)?.text;
     const range = text && locatePassage(source.passage, text);
     return range ? [[id, range]] : [];

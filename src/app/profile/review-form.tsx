@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode, type SubmitEvent } from "react";
 import { flushSync } from "react-dom";
-import { LEVELS, type Profile, type Source } from "@/core/profile/schemas.ts";
+import { LEVELS, Profile, sourcedItems, type Source } from "@/core/profile/schemas.ts";
 import { PageMain } from "../page-main.tsx";
 import { saveDraftAction } from "./actions.ts";
-import { CvPane, type Chosen, type CvTexts } from "./cv-pane.tsx";
+import { CvPane, ShowCv, type Chosen, type CvTexts } from "./cv-pane.tsx";
 import { notFound, SECTION_KEYS, SECTIONS, sectionSize, type SectionKey } from "./sections.ts";
 import { NOT_FOUND, SourceNote } from "./source-note.tsx";
 
@@ -17,6 +17,7 @@ type Field<T> = { key: keyof T & string; label: string; long?: boolean };
 /** What every item needs to show its source: the CV files while the pane is closed, and the chosen item. */
 type Sources = { cvs: CvTexts["cvs"]; paneOpen: boolean; chosen?: Chosen; choose: (item: Chosen) => void };
 
+const SALARY_FLOOR = "salary-floor";
 const ME: Source = { kind: "me" };
 const newItem = () => ({ id: crypto.randomUUID() as string, source: ME });
 
@@ -43,19 +44,22 @@ export function ReviewForm({ createdAt, initial, cvs, ranges }: { createdAt: str
     event.preventDefault();
     const next = (event.nativeEvent.submitter as HTMLButtonElement | null)?.value;
     // The browser's own check would miss the closed sections: their fields are not on the page.
-    const empty = firstEmpty(profile);
-    if (empty) {
+    const invalid = firstInvalid(profile);
+    if (invalid) {
       flushSync(() => {
-        setSection(empty.section);
-        setMessage({ error: true, text: "Fill in the empty field, or delete its item." });
+        setSection(invalid.section);
+        setMessage({ error: true, text: invalid.message });
       });
-      document.getElementById(empty.id)?.focus();
+      document.getElementById(invalid.id)?.focus();
       return;
     }
     startTransition(async () => {
       const result = await saveDraftAction(createdAt, profile);
       if (!result.ok) return setMessage({ error: true, text: result.message });
       setProfile(result.data);
+      // Saving can turn the chosen item into one entered by me.
+      const mine = sourcedItems(result.data).filter(({ source }) => source?.kind === "me").map(({ id }) => id);
+      setChosen((current) => (current && mine.includes(current.id) ? { ...current, source: ME } : current));
       setMessage({ error: false, text: "Draft saved." });
       if (next === "confirm") router.push("/profile?step=confirm");
     });
@@ -98,7 +102,7 @@ export function ReviewForm({ createdAt, initial, cvs, ranges }: { createdAt: str
           <Choosable id={`${language.id}:level`} source={language.level && language.levelSource} sources={sources} sourceName="Level">
             <label className="inline">
               Level
-              <select value={language.level ?? ""} onChange={(event) => change({ ...language, level: LEVELS.find((level) => level === event.target.value) })}>
+              <select className="plain" value={language.level ?? ""} onChange={(event) => change({ ...language, level: LEVELS.find((level) => level === event.target.value) })}>
                 <option value="">Not stated</option>
                 {LEVELS.map((level) => <option key={level}>{level}</option>)}
               </select>
@@ -119,20 +123,20 @@ export function ReviewForm({ createdAt, initial, cvs, ranges }: { createdAt: str
         <Choosable id={workAuthorisation?.id ?? ""} source={workAuthorisation?.source} sources={sources}>
           <label>
             Work authorisation
-            <input value={workAuthorisation?.text ?? ""} onChange={({ target: { value } }) =>
+            <input className="plain" placeholder="Not stated" value={workAuthorisation?.text ?? ""} onChange={({ target: { value } }) =>
               set("workAuthorisation")(value ? { ...(workAuthorisation ?? newItem()), text: value } : undefined)} />
           </label>
         </Choosable>
         <div className="item">
           <label>
             Salary floor (gross euros per year)
-            <input type="number" min={0} step={1} value={salaryFloor ?? ""} onChange={({ target: { value } }) => set("salaryFloor")(value ? Number(value) : undefined)} />
+            <input id={SALARY_FLOOR} className="plain" placeholder="Not stated" type="number" min={0} step={1} value={salaryFloor ?? ""} onChange={({ target: { value } }) => set("salaryFloor")(value ? Number(value) : undefined)} />
           </label>
         </div>
         <div className="item">
           <label>
             Notes on the career gap
-            <textarea rows={3} value={careerGapNotes ?? ""} onChange={({ target: { value } }) => set("careerGapNotes")(value || undefined)} />
+            <textarea className="plain" placeholder="None" rows={1} value={careerGapNotes ?? ""} onChange={({ target: { value } }) => set("careerGapNotes")(value || undefined)} />
           </label>
         </div>
       </>
@@ -141,7 +145,7 @@ export function ReviewForm({ createdAt, initial, cvs, ranges }: { createdAt: str
 
   const actions = (
     <>
-      {pane === "closed" && <button onClick={() => setPane("open")}>Show CV</button>}
+      {pane === "closed" && <ShowCv onShow={() => setPane("open")} />}
       <button form="draft" disabled={pending} value="save">Save draft</button>
       <button form="draft" className="primary" disabled={pending} value="confirm">Save and see the changes</button>
     </>
@@ -162,8 +166,8 @@ export function ReviewForm({ createdAt, initial, cvs, ranges }: { createdAt: str
   );
 }
 
-/** The first item whose first field has no text. */
-function firstEmpty(profile: Profile): { section: SectionKey; id: string } | undefined {
+/** The first field that cannot be saved: the empty first field of an item, or the salary floor. */
+function firstInvalid(profile: Profile): { section: SectionKey; id: string; message: string } | undefined {
   const withHighlights = (name: string, { id, highlights }: { id: string; highlights: Highlights }) => [{ id, first: name }, ...highlights.map((h) => ({ id: h.id, first: h.text }))];
   const firsts: Record<Exclude<SectionKey, "details">, { id: string; first: string }[]> = {
     experience: profile.experience.flatMap((e) => withHighlights(e.title, e)),
@@ -177,8 +181,10 @@ function firstEmpty(profile: Profile): { section: SectionKey; id: string } | und
   };
   for (const section of SECTION_KEYS) {
     const empty = section !== "details" && firsts[section].find(({ first }) => !first.trim());
-    if (empty) return { section, id: empty.id };
+    if (empty) return { section, id: empty.id, message: "Fill in the empty field, or delete its item." };
   }
+  if (!Profile.shape.salaryFloor.safeParse(profile.salaryFloor).success)
+    return { section: "details", id: SALARY_FLOOR, message: "Enter the salary floor in whole euros, 0 or more." };
 }
 
 function Fold({ title, size, missing, open, onToggle, children }: { title: string; size: number; missing: number; open: boolean; onToggle: () => void; children: () => ReactNode }) {
@@ -225,7 +231,7 @@ function Items<T extends Item>({ name, items, fields, blank, onChange, sources, 
   blank: () => T;
   onChange: (items: T[]) => void;
   sources: Sources;
-  /** In a row, with the buttons only on the chosen item. */
+  /** In a row, with the buttons of the chosen item on a line below it. */
   compact?: boolean;
   action?: (item: T) => ReactNode;
   below?: (item: T, change: (item: T) => void) => ReactNode;

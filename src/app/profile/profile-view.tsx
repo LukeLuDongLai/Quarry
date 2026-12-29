@@ -4,7 +4,8 @@ import { useState, type ReactNode } from "react";
 import type { Profile, Source } from "@/core/profile/schemas.ts";
 import { PageMain } from "../page-main.tsx";
 import { Sidebar } from "../sidebar.tsx";
-import { CvPane, type Chosen, type CvTexts } from "./cv-pane.tsx";
+import { showInPane } from "../pane.tsx";
+import { CvPane, ShowCv, type Chosen, type CvTexts } from "./cv-pane.tsx";
 import { SECTION_KEYS, SECTIONS, sectionSize, type SectionKey } from "./sections.ts";
 import { NOT_FOUND, SourceNote } from "./source-note.tsx";
 
@@ -22,12 +23,12 @@ export function ProfileView({ profile, cvs, ranges, versions, actions, notice }:
   const [open, setOpen] = useState(false);
   const rows = rowsOf(profile, section);
   const line = ({ id, text, meta, source }: Row, heading?: Row) => {
-    // A highlight from the same file as its heading does not repeat the file.
-    const repeated = source?.kind === "cv" && source.found && heading?.source?.kind === "cv" && heading.source.file === source.file;
+    // A highlight from the same file as its heading does not repeat the file. A language level has another passage, so it does.
+    const repeated = source?.kind === "cv" && source.found && source.passage === text && heading?.source?.kind === "cv" && heading.source.file === source.file;
     return (
       <div key={id} className={heading ? "item highlight" : "item"} data-chosen={(open && chosen?.id === id) || undefined}
-        onClick={source && (() => { setChosen({ id, source }); setOpen(true); })}>
-        {source && <button className="reveal" aria-label={`Show in the CV: ${text}`} />}
+        onClick={source && (() => showInPane(() => { setChosen({ id, source }); setOpen(true); }))}>
+        {source && <button id={id} className="reveal" aria-label={`Show in the CV: ${text}`} />}
         <div>
           <p className={meta || heading === undefined && !isSkill(section) ? "item-title" : undefined}>{text}</p>
           {meta && <p className="meta">{meta}</p>}
@@ -49,12 +50,12 @@ export function ProfileView({ profile, cvs, ranges, versions, actions, notice }:
         </div>
         {versions}
       </Sidebar>
-      <PageMain title={SECTIONS[section]} besidePane={open} actions={<>{!open && <button onClick={() => setOpen(true)}>Show CV</button>}{actions}</>}>
+      <PageMain title={SECTIONS[section]} besidePane={open} actions={<>{!open && <ShowCv onShow={() => setOpen(true)} />}{actions}</>}>
         {notice}
         {rows.length === 0 && <p className="card">Nothing in this section.</p>}
         {rows.length > 0 && isSkill(section) ? <article className="card">{rows.map(entry)}</article> : rows.map((row) => <article key={row.id} className="card">{entry(row)}</article>)}
       </PageMain>
-      {open && <CvPane cvs={cvs} ranges={ranges} chosen={chosen} onClose={() => setOpen(false)} />}
+      {open && <CvPane cvs={cvs} ranges={ranges} chosen={chosen} returnTo={chosen && [chosen.id]} onClose={() => setOpen(false)} />}
     </>
   );
 }

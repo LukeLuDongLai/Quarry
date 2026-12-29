@@ -57,6 +57,8 @@ test("a marked item can be kept, edited and deleted", async ({ page }) => {
   await openSection(page, "Hard skills");
   await expect(item(page, "Hard skill 6")).toContainText("Passage not found in CV");
   await item(page, "Hard skill 6").getByLabel("Skill", { exact: true }).fill("Fortran");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(pane(page)).toContainText("Entered by me");
   await saveAndReopen(page);
   await openSection(page, "Hard skills");
   await expect(item(page, "Hard skill 6")).not.toContainText("Passage not found in CV");
@@ -76,7 +78,11 @@ test("items can be added, edited, deleted and moved in several sections, and the
   await item(page, "Project 1").getByRole("button", { name: "Delete project" }).click();
   await openSection(page, "Hard skills");
   await expect(item(page, "Hard skill 3").getByRole("button")).toHaveCount(0);
+  const place = () => page.getByRole("button", { name: "Add hard skill" }).boundingBox();
+  const before = await place();
   await item(page, "Hard skill 3").getByLabel("Skill", { exact: true }).focus();
+  await expect(item(page, "Hard skill 3").getByRole("button")).toHaveCount(2);
+  expect(await place()).toEqual(before);
   await item(page, "Hard skill 3").getByRole("button", { name: "Move to soft skills" }).click();
   await openSection(page, "Languages");
   await page.getByRole("button", { name: "Add language" }).click();
@@ -138,4 +144,14 @@ test("an item without text is not saved, and its section opens at the empty fiel
   await openSection(page, "Hard skills");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(item(page, "Experience 1").getByRole("group", { name: "Highlight 3" }).getByLabel("Text")).toBeFocused();
+});
+
+test("a salary floor below zero is not saved, and Details opens at the field", async ({ page }) => {
+  await page.goto("/profile?step=review");
+  await openSection(page, "Details");
+  await page.getByLabel(/^Salary floor/).fill("-5");
+  await openSection(page, "Projects");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Enter the salary floor in whole euros, 0 or more." })).toBeVisible();
+  await expect(page.getByLabel(/^Salary floor/)).toBeFocused();
 });

@@ -53,7 +53,10 @@ The M1 pages stack everything in one long column: a confirmed profile or a draft
 - 2026-12-29: In a draft, the source of an item may show only when I choose the item (candidate-profile, "Extract a draft profile with sources").
 - 2026-12-29: Avenir Next, larger text, and white cards on a ground between white and the sidebar color. The pane sliding in is the only motion (page-layout, "Only the pane moves"; docs/DESIGN.md).
 - 2026-12-29: On the Profile page, a highlight from the same file as its heading may leave the file out (candidate-profile, "CV pane").
+- 2026-12-30: The areas stack in a window narrower than 1024 pixels, instead of 820 (page-layout, "Narrow windows").
+- 2026-12-30: Where the areas stack, choosing a job or an item of the Profile page goes to the pane, and closing the pane goes back to it (page-layout, "Narrow windows").
+- 2026-12-30: The job table may leave out columns it has no room for; the pane shows them (job-records, "Open a job").
 
 ## Approval
 
-Approved on 2026-12-29. Approved again on 2026-12-29 with one addition: a highlight does not repeat the file of its heading.
+Approved on 2026-12-29. Approved again on 2026-12-29 with one addition: a highlight does not repeat the file of its heading. Approved again on 2026-12-30 with one change: the areas stack in a window narrower than 1024 pixels. Approved again on 2026-12-30 with two additions from the code review: in such a window the page goes to the pane and back, and the job table may leave out more columns.

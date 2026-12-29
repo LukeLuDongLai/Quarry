@@ -16,8 +16,9 @@ Rules:
 - Keep the start scripts bound to `127.0.0.1`. There is no login, so the binding is the only access control.
 - Call `await connection()` before reading the database in a page; otherwise the build runs the query.
 - React resets a form after `<form action>`, also a controlled `<select>`. A form that must keep its values submits through `onSubmit`.
-- The review form renders only the open section, so the browser's own field checks miss the others. Add a check for all sections to `firstEmpty`.
+- The review form renders only the open section, so the browser's own field checks miss the others. Add a check for all sections to `firstInvalid`.
 - `PageMain` gets `besidePane` while a pane is open. A CSS `:has(+ .pane)` did not apply when the pane was added.
+- Where the areas stack, the pane is below the list. Open something in it through `showInPane` (`pane.tsx`), so that the page goes there, but never while I type in a field.
 - Client components import only types from `src/core/`, except `profile/schemas.ts`.
 - Read the matching guide in `node_modules/next/dist/docs/` before using a Next.js API; the installed version can differ from what you know.
 

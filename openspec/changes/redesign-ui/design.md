@@ -30,7 +30,9 @@ See proposal.md for the motivation. What shapes the approach:
 
 - `sidebar.tsx`: the brand, the links with `aria-current`, and a slot for what the page adds.
 - `page-main.tsx`: the header (title and actions) and the scroll area. The scroll area can be reached with Tab, so the keyboard can scroll it.
-- `pane.tsx`: the `<aside>` with a header, a close button and a scroll area. It slides in with a CSS animation, inside `prefers-reduced-motion: no-preference`. A pane that is open when the page loads does not slide.
+- `pane.tsx`: the `<aside>` with a header, a close button and a scroll area. It slides in with a CSS animation, inside `prefers-reduced-motion: no-preference`. A pane that is open when the page loads does not slide. Its content starts at the top for every other subject. Closing it moves the focus to the item it showed, or to the button that opens it.
+
+Under 1024 pixels the areas stack: beside a pane, the main area would be too narrow for its buttons and tables. The pane is then below the list, so choosing a job or an item of the Profile page also goes to the pane.
 
 Alternative: the sidebar in `layout.tsx` with the sections in a parallel route. Rejected: more machinery for the same result.
 
@@ -44,7 +46,7 @@ Alternative: search in the browser. Rejected: client components may not import f
 
 ### 3. CV pane
 
-`profile/cv-pane.tsx` gets the files with their text, the ranges and the chosen source. The file shown is the one picked by hand since the last choice, else the chosen item's file, else the first file. After a choice it scrolls the `<mark>` to the middle. For an item entered by me, or a passage not found, it says so above the text.
+`profile/cv-pane.tsx` gets the files with their text, the ranges and the chosen source. The file shown is the one picked by hand since the last choice, else the chosen item's file, else the first file. After a choice it scrolls the `<mark>` to the middle of the pane, and never scrolls the page, which could move the field I am in out of view. For an item entered by me, or a passage not found, it says so above the text.
 
 The whole row of an item can be clicked, and it holds a real button ("Show in the CV: ...") for the keyboard. In the review form, moving the focus into a field chooses its item, and the level list chooses the source of the level.
 
@@ -62,9 +64,9 @@ The whole row of an item can be clicked, and it holds a real button ("Show in th
 
 - One section is open at a time and only that one is rendered. The edits are in the form's state, so closing a section loses nothing.
 - Fields look like text until the pointer or the focus is on them. They keep their labels as accessible names. One-line fields are text areas that ignore Enter, so long titles wrap.
-- Skills are in a row. The chosen skill shows "Move to soft skills" (or hard) and "Delete".
+- Skills are in a row. The chosen skill shows "Move to soft skills" (or hard) and "Delete", on a line kept free below the row.
 - "Passage not found in CV" stays in words on its item at all times. Every other source shows in the pane for the chosen item, or under the item while the pane is closed.
-- Before saving, the form looks for the first item whose first field is empty. If there is one, it opens that section, moves the focus there and sends nothing. This replaces the browser's `required` check.
+- Before saving, the form looks for the first item whose first field is empty. If there is one, it opens that section, moves the focus there and sends nothing. This replaces the browser's `required` check. A salary floor that cannot be saved is handled the same way.
 - "Save draft" and "Save and see the changes" are in the page header, so they stay in view.
 
 A changed item keeps showing its old passage until the draft is saved, as today: only the server decides sources.
@@ -103,6 +105,8 @@ Confirm the draft
 ### 7. Jobs page
 
 `page.tsx` reads the jobs, and a client component `jobs-view.tsx` holds what the pane shows: nothing, the form or a job. `job-form.tsx` keeps its action. Its entered values move up into `jobs-view.tsx`, so they survive while a job is open. After a job is added, the values are cleared and the pane shows the job that `addJobAction` returns. A duplicate keeps today's message, and the form stays open.
+
+The table drops columns before it breaks words: beside the pane the location and the date, at up to 1200 pixels also the work mode, and under 640 pixels the location and the date. Only the title and the company may break a very long word.
 
 ### 8. Styles
 

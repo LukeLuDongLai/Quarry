@@ -39,8 +39,12 @@ The pane SHALL slide in when I open it. Nothing else on a page moves by itself, 
 - **THEN** the pane is shown at once, with no animation
 
 ### Requirement: Narrow windows
-On a window narrower than 820 pixels, the sidebar, the main area and the pane SHALL stack below each other, and no page may need sideways scrolling.
+On a window narrower than 1024 pixels, the sidebar, the main area and the pane SHALL stack below each other, and no page may need sideways scrolling. Choosing a job, or an item of the Profile page, MUST then go to the pane, and closing the pane MUST go back to it.
 
 #### Scenario: Half of a small screen
 - **WHEN** I open the Profile page in a window 720 pixels wide
 - **THEN** the sidebar is above the main area, and the page has no sideways scrolling
+
+#### Scenario: Opening a job far down the list
+- **WHEN** I choose the 20th job in a window 900 pixels wide, and then choose "Close"
+- **THEN** the page first goes to the job's details, and then back to that job in the table

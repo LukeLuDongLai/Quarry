@@ -19,7 +19,7 @@
   --font-app: "Avenir Next", system-ui, sans-serif;
   --font-quote: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
   --text-page: 2rem; /* page title */
-  --text-pane: 1.5rem; /* pane title */
+  --text-pane: 1.5rem; /* pane title, app name */
   --text-section: 1.1875rem; /* section title inside a page */
   --text-item: 1.125rem; /* item title */
   --text-strong: 1.0625rem; /* sidebar sections, table headers, quoted text */
@@ -45,7 +45,7 @@ a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-control); }
 
 /* The window: sidebar, main area and pane, each scrolling on its own. */
-.sidebar { flex: none; width: 17rem; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem 0.875rem 1.25rem; overflow-y: auto; background: var(--sidebar); border-right: 1px solid var(--line); }
+.sidebar { flex: none; width: 17rem; display: flex; flex-direction: column; gap: 1.25rem; padding: 1.5rem 0.875rem 1.25rem; overflow-y: auto; border-right: 1px solid var(--line); }
 .brand { padding: 0 0.75rem; font-size: var(--text-pane); line-height: 1.2; }
 nav { display: grid; gap: 2px; }
 nav a { padding: 0.3125rem 0.75rem; border-radius: var(--radius-control); color: var(--quiet); font-weight: 500; text-decoration: none; }
@@ -62,18 +62,16 @@ nav a[aria-current] { color: var(--ink); font-weight: 700; }
 main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 main > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; padding: 1.875rem 2.75rem 1.125rem; }
 main > .scroll { padding: 0.25rem 2.75rem 4rem; }
-@media (min-width: 820px) {
-  main.beside-pane > * { padding-inline: 2rem; }
-}
 /* The soft edge shows that there is more to scroll. */
-.scroll {
-  --surface: var(--ground);
-  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--control-line) transparent;
+.scroll { --surface: var(--ground); flex: 1; min-height: 0; overflow-y: auto; }
+.sidebar { --surface: var(--sidebar); }
+.scroll, .sidebar {
+  overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--control-line) transparent;
   background:
     linear-gradient(var(--surface) 40%, transparent) top / 100% 28px no-repeat local,
     linear-gradient(transparent, var(--surface) 60%) bottom / 100% 28px no-repeat local,
     linear-gradient(var(--edge), transparent) top / 100% 8px no-repeat scroll,
-    linear-gradient(transparent, var(--edge)) bottom / 100% 8px no-repeat scroll;
+    linear-gradient(transparent, var(--edge)) bottom / 100% 8px no-repeat scroll var(--surface);
 }
 .scroll:focus-visible { outline-offset: -2px; }
 
@@ -100,9 +98,8 @@ section.card { display: grid; gap: 0.625rem; justify-items: start; }
 div.quote { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Profile */
-.item { position: relative; display: grid; gap: 0 2.5rem; margin: 0 -0.75rem; padding: 0.25rem 0.75rem; border-radius: var(--radius-control); }
+.item { position: relative; display: grid; gap: 0 2.5rem; margin: 0 -0.75rem; padding: 0.25rem 0.75rem; border-radius: var(--radius-control); overflow-wrap: anywhere; }
 article .item { grid-template-columns: minmax(0, 60ch) minmax(11rem, 1fr); }
-.beside-pane article .item { grid-template-columns: minmax(0, 1fr); }
 .item:has(.reveal) { cursor: pointer; }
 .item:has(.reveal):hover { background: var(--sidebar); }
 .item[data-chosen], .item[data-chosen]:hover { background: var(--accent-wash); }
@@ -134,7 +131,7 @@ section.fold { display: block; }
 .fold h2 button { display: flex; align-items: baseline; gap: 0.75rem; width: 100%; padding: 0.625rem 0; border: 0; background: none; font: inherit; }
 .fold h2 button::before { content: ""; align-self: center; border: 5px solid transparent; border-left: 7px solid var(--quiet); border-right: 0; }
 .fold h2 button[aria-expanded="true"]::before { transform: rotate(90deg); }
-.fold h2 span { color: var(--quiet); font-size: var(--text-body); font-weight: 400; }
+.fold h2 span { color: var(--quiet); font-size: var(--text-small); font-weight: 400; }
 .items, .fold > .item { margin-left: 1.25rem; }
 .fold > :last-child:not(h2) { margin-bottom: 1.125rem; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -152,7 +149,10 @@ fieldset .items > fieldset + fieldset { margin-top: 0; }
 .items:not(.compact) .item { padding-right: 4.75rem; }
 .items:not(.compact) .item-actions { position: absolute; top: 0.25rem; right: 0.75rem; opacity: 0; }
 .items:not(.compact) .item:is(:hover, :focus-within) > .item-actions { opacity: 1; }
-.compact { display: flex; flex-wrap: wrap; align-items: start; gap: 0.25rem 1.25rem; }
+/* In a row there is no room beside an item, so its buttons use a line kept free below the row. */
+.compact { position: relative; display: flex; flex-wrap: wrap; align-items: start; gap: 0.25rem 1.25rem; padding-bottom: 2rem; }
+.compact .item { position: static; }
+.compact .item > .item-actions { position: absolute; bottom: 0; left: 0; }
 .compact > fieldset + fieldset { margin-top: 0; }
 .compact .plain { width: auto; min-width: 4rem; }
 .compact > .text-button { flex-basis: 100%; text-align: left; }
@@ -165,12 +165,14 @@ th { position: sticky; top: 0; background: var(--card); padding: 0.875rem 0.875r
 td { padding: 0.6875rem 0.875rem 0.6875rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
 :is(th, td):first-child { padding-left: 1.25rem; }
 td:is(:nth-child(3), :last-child) { white-space: nowrap; }
+td:nth-child(-n+2) { overflow-wrap: anywhere; } /* only these can hold a very long word */
+/* Room for the table header, which would cover a job reached with the keyboard. */
+td button { scroll-margin-top: 4rem; }
 th:first-child { border-top-left-radius: var(--radius-card); }
-th:last-child, .beside-pane th:nth-child(3) { border-top-right-radius: var(--radius-card); }
+th:last-child { border-top-right-radius: var(--radius-card); }
 tr:last-child td { border-bottom: 0; }
 tr:last-child td:first-child { border-bottom-left-radius: var(--radius-card); }
-tr:last-child td:last-child, .beside-pane tr:last-child td:nth-child(3) { border-bottom-right-radius: var(--radius-card); }
-.beside-pane :is(th, td):is(:nth-child(4), :nth-child(5)) { display: none; }
+tr:last-child td:last-child { border-bottom-right-radius: var(--radius-card); }
 tbody tr { cursor: pointer; }
 tbody tr:hover { background: var(--sidebar); }
 tbody tr[aria-selected="true"] { background: var(--accent-wash); }
@@ -206,11 +208,29 @@ dialog p { margin: 0.5rem 0 1.25rem; }
 @media (max-width: 1200px) {
   .sidebar { width: 14.5rem; }
 }
-@media (max-width: 819px) {
+/* Beside the pane there is room for the first three columns only, and in a small window for two. */
+@media (min-width: 1024px) {
+  main.beside-pane > * { padding-inline: 2rem; }
+  .beside-pane article .item { grid-template-columns: minmax(0, 1fr); }
+  .beside-pane :is(th, td):is(:nth-child(4), :nth-child(5)) { display: none; }
+  .beside-pane th:nth-child(3) { border-top-right-radius: var(--radius-card); }
+  .beside-pane tr:last-child td:nth-child(3) { border-bottom-right-radius: var(--radius-card); }
+}
+@media (min-width: 1024px) and (max-width: 1200px) {
+  .beside-pane :is(th, td):nth-child(3) { display: none; }
+  .beside-pane th:nth-child(2) { border-top-right-radius: var(--radius-card); }
+  .beside-pane tr:last-child td:nth-child(2) { border-bottom-right-radius: var(--radius-card); }
+}
+/* The areas stack. The pane then has the full width, and so does the table: it keeps its columns. */
+@media (max-width: 1023px) {
   body { display: block; height: auto; overflow: auto; }
   .sidebar { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   main > header { padding: 1.25rem 1rem 0.75rem; }
   main > .scroll { padding: 0.25rem 1rem 3rem; }
   .pane { width: auto; margin: 0; border-radius: 0; }
   .scroll { overflow-y: visible; }
+  nav, .sections { display: flex; flex-wrap: wrap; }
+}
+@media (max-width: 639px) {
+  :is(th, td):is(:nth-child(4), :nth-child(5)) { display: none; }
 }
