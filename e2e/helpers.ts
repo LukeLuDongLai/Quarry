@@ -7,7 +7,7 @@ export function cv(name = "cv.pdf", fixture = name.endsWith(".docx") ? "cv.docx"
   return { name, mimeType: "application/octet-stream", buffer: readFileSync(join(import.meta.dirname, "../test-fixtures", fixture)) };
 }
 
-/** The confirmed versions in the sidebar, the current one first. */
+/** The confirmed versions the sidebar shows, the current one first. The earlier ones are folded away at first. */
 export const versions = (page: Page) => page.getByRole("list", { name: "Versions" }).getByRole("listitem");
 
 /** Shows a section of the confirmed profile. */

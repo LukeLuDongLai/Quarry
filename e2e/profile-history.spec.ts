@@ -11,6 +11,7 @@ test("from the first draft to version 2, with the changes shown before confirmin
   const main = page.getByRole("main");
   await expect(versions(page)).toHaveCount(1);
   await expect(versions(page).first()).toContainText(`Confirmed on ${today}`);
+  await expect(page.getByText(/earlier version/)).toHaveCount(0);
   await expect(page.getByLabel(/^CV files/)).toBeHidden();
 
   await page.getByRole("button", { name: "Edit the profile" }).click();
@@ -42,7 +43,13 @@ test("from the first draft to version 2, with the changes shown before confirmin
 
   await page.goto("/profile?step=confirm");
   await page.getByRole("button", { name: "Confirm as version 2" }).click();
+  await expect(versions(page)).toHaveText([/^Version 2, current/]);
+  const earlier = page.getByText("1 earlier version", { exact: true });
+  await earlier.click();
   await expect(versions(page)).toHaveText([/^Version 2, current/, /^Version 1Confirmed/]);
+  await earlier.press("Enter");
+  await expect(versions(page)).toHaveCount(1);
+  await earlier.press("Enter");
   await showSection(page, "Soft skills");
   await expect(main).toContainText("Mentoring");
   await expect(main).toContainText("Entered by me");

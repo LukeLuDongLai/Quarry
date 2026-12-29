@@ -56,6 +56,11 @@ Each group ends with `npm run lint`, `npm run typecheck`, `npm test` and `npm ru
 - [x] 8.6 Bring the styles and `docs/DESIGN.md` in line: fields of a draft, room for the buttons of a skill, the soft edge of the sidebar, text sizes and bold.
 - [x] 8.7 Run every check of 7.3 again, and record the results here. Result, 2026-12-30: lint and types pass, 172 unit tests and 51 browser tests pass, and the change is valid.
 
+## 9. Earlier versions
+
+- [x] 9.1 Fold the earlier versions away in `src/app/profile/page.tsx`. Check: `profile-history.spec.ts` for "Profile history", with one and with two versions.
+- [x] 9.2 Run every check of 7.3 again, and record the results here. Result, 2026-12-30: lint and types pass, 172 unit tests and 51 browser tests pass, and the change is valid.
+
 ## Workflow follow-up
 
-- Archive `m1-foundation` first (D1), then compare the modified requirement of `candidate-profile` with the archived one, then archive this change.
+- Archive `m1-foundation` first (D1), then compare the modified requirements of `candidate-profile` with the archived ones, then archive this change.

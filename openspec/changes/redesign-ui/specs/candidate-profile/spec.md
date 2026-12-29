@@ -25,6 +25,17 @@ Claude SHALL extract a draft profile from the uploaded CVs with these fields: co
 - **WHEN** two uploaded CVs describe the same job, each with one highlight the other lacks
 - **THEN** the draft lists the job once with both highlights, and choosing a highlight shows the file it came from
 
+### Requirement: Profile history
+The Profile page SHALL show the current version, the list of earlier versions with their confirmation dates, and the CV files each version came from. The earlier versions MUST be folded away at first, under a line that says how many there are and opens and closes the list. Without earlier versions there is no such line. Earlier versions are only listed; the page does not open their contents.
+
+#### Scenario: Viewing history
+- **WHEN** versions 1 and 2 are confirmed and I open the Profile page
+- **THEN** it shows version 2 as current with its confirmation date and CV files, and "1 earlier version"
+
+#### Scenario: Opening the earlier versions
+- **WHEN** I choose "1 earlier version"
+- **THEN** the page also shows version 1 with its confirmation date and CV files
+
 ## ADDED Requirements
 
 ### Requirement: One section at a time

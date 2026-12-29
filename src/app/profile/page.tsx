@@ -63,18 +63,28 @@ function cvTextsOf(app: AppData, { data, files }: { data: Profile; files: CvFile
   return { cvs: texts.map(({ sha256, text }) => ({ sha256, name: labels[sha256], text })), ranges: passageRanges(data, texts) };
 }
 
-/** All confirmed versions, the current one first. */
-function Versions({ versions }: { versions: VersionSummary[] }) {
+/** The current version, and the earlier ones folded away: every edit adds one, and they are rarely needed. */
+function Versions({ versions: [current, ...earlier] }: { versions: VersionSummary[] }) {
   return (
-    <ul className="versions" aria-label="Versions">
-      {versions.map(({ number, confirmedAt, files }, i) => (
-        <li key={number}>
-          <strong>Version {number}{i === 0 && ", current"}</strong>
-          <p>Confirmed on {new Date(confirmedAt).toLocaleDateString("en-GB", { dateStyle: "long" })}</p>
-          <p>{Object.values(fileLabels(files)).join(", ")}</p>
-        </li>
-      ))}
-    </ul>
+    <div className="versions">
+      <ul aria-label="Versions"><Version version={current} current /></ul>
+      {earlier.length > 0 && (
+        <details>
+          <summary>{earlier.length} earlier version{earlier.length > 1 && "s"}</summary>
+          <ul aria-label="Earlier versions">{earlier.map((version) => <Version key={version.number} version={version} />)}</ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function Version({ version: { number, confirmedAt, files }, current }: { version: VersionSummary; current?: boolean }) {
+  return (
+    <li>
+      <strong>Version {number}{current && ", current"}</strong>
+      <p>Confirmed on {new Date(confirmedAt).toLocaleDateString("en-GB", { dateStyle: "long" })}</p>
+      <p>{Object.values(fileLabels(files)).join(", ")}</p>
+    </li>
   );
 }
 

@@ -56,7 +56,7 @@ The whole row of an item can be clicked, and it holds a real button ("Show in th
 
 - While the pane is closed, sources are in the right margin. A highlight whose passage was found in the same file as its heading shows the file only on the heading; its own text is its passage.
 - Skills share one card; every other item has its own.
-- The versions are at the bottom of the sidebar, each with its number, date and CV files, as "Profile history" requires.
+- The versions are at the bottom of the sidebar, each with its number, date and CV files. Only the current one is shown at first: every edit adds a version, and from the fourth on they no longer fit in a window 860 pixels high. The earlier ones are in a `<details>` element, which needs no code to open and close.
 
 ### 5. Review form
 
