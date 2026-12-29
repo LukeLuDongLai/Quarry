@@ -5,8 +5,10 @@ The Next.js routes, with their server actions.
 - `profile/`: upload, review (`?step=review`), changes and confirmation (`?step=confirm`), current version and history.
 - `jobs/`: the form and the list. `settings/`: the reset.
 - `action-button.tsx`: a button for one server action that shows why it was refused.
+- `globals.css`: the design variables, then the styles.
 
 Rules:
+- Read `docs/DESIGN.md` before changing how a page looks or is laid out. Colors, sizes, fonts, radii and shadows come from the variables in `globals.css`; never write a value anywhere else.
 - Server actions only check input, call `src/core/` and revalidate the page. Business logic belongs in `src/core/` (ADR 0001).
 - Keep the start scripts bound to `127.0.0.1`. There is no login, so the binding is the only access control.
 - Call `await connection()` before reading the database in a page; otherwise the build runs the query.

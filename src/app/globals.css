@@ -1,3 +1,39 @@
+/* The only place for design values. docs/DESIGN.md says how to use them. */
+:root {
+  --card: #ffffff;
+  --ground: #fafbfa; /* between the card and the sidebar */
+  --sidebar: #f4f7f5; /* also a hovered row on a card */
+  --sidebar-hover: #e7edea;
+  --line: #e2e7e4;
+  --control-line: #cfd7d3; /* buttons and fields */
+  --ink: #1f2624;
+  --quiet: #5d6864; /* secondary text */
+  --accent: #1b6456;
+  --accent-hover: #144e43;
+  --accent-wash: #d9ebe5;
+  --mark: #b9ddd1;
+  --warning: #854e06;
+  --warning-wash: #fbf0dc;
+  --danger: #b3362b;
+
+  --font-app: "Avenir Next", system-ui, sans-serif;
+  --font-quote: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --text-page: 2rem; /* page title */
+  --text-pane: 1.5rem; /* pane title */
+  --text-section: 1.1875rem; /* section title inside a page */
+  --text-item: 1.125rem; /* item title */
+  --text-strong: 1.0625rem; /* sidebar sections, table headers, quoted text */
+  --text-body: 1rem;
+  --text-control: 0.9375rem; /* buttons and field labels */
+  --text-small: 0.875rem; /* sources, dates, counts */
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-pane: 12px;
+  --shadow-card: 0 1px 2px #1f262414, 0 4px 16px #1f262412;
+  --shadow-pane: 0 2px 4px #1f262418, 0 12px 32px #1f26241f;
+}
+
 body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 0; color: #1f2328; }
 nav { display: flex; gap: 1.5rem; padding: 0.75rem 1.5rem; border-bottom: 1px solid #d0d7de; }
 main { max-width: 56rem; margin: 0 auto; padding: 1.5rem; }
