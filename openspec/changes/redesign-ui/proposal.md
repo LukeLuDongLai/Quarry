@@ -52,7 +52,8 @@ The M1 pages stack everything in one long column: a confirmed profile or a draft
 - 2026-12-29: Choosing an item switches to its CV file by itself (candidate-profile, "Go to the passage of an item").
 - 2026-12-29: In a draft, the source of an item may show only when I choose the item (candidate-profile, "Extract a draft profile with sources").
 - 2026-12-29: Avenir Next, larger text, and white cards on a ground between white and the sidebar color. The pane sliding in is the only motion (page-layout, "Only the pane moves"; docs/DESIGN.md).
+- 2026-12-29: On the Profile page, a highlight from the same file as its heading may leave the file out (candidate-profile, "CV pane").
 
 ## Approval
 
-Approved on 2026-12-29.
+Approved on 2026-12-29. Approved again on 2026-12-29 with one addition: a highlight does not repeat the file of its heading.

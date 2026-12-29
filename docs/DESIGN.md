@@ -7,7 +7,7 @@ The values (colors, sizes, fonts, radii, shadows) are only in the variables at t
 ## Layout
 
 - The page itself does not scroll. A sidebar, a main area and, when needed, a pane fill the window, and each scrolls on its own. A soft edge shows that there is more to scroll.
-- The sidebar holds the pages and, on Profile, its sections. The main area shows one section at a time.
+- The sidebar holds the pages and, on Profile, its sections. The main area shows one section at a time. A draft shows its sections as headings that open one at a time.
 - Lists are in the main area. The details of one item open in the pane on the right, and the pane can be closed.
 - Content sits on white cards (`--card`) on the page background (`--ground`). The sidebar keeps its own color (`--sidebar`).
 - One card holds one thing: a job, a degree, a table. One-line items, such as skills, share a card. Never put a card inside a card.
@@ -29,6 +29,7 @@ The values (colors, sizes, fonts, radii, shadows) are only in the variables at t
 ## Behavior
 
 - Choosing an item opens the pane, switches to its file, scrolls to its passage and marks it.
+- A draft's fields look like text until the pointer or the focus is on them. "Delete" shows on that item only, in room kept free for it.
 - The only motion is the pane sliding in when it is opened. It is off when the system asks for reduced motion.
 - Everything works with the keyboard, and the focus is always visible.
 - A button names what it does ("Save draft", not "Submit"). An error says what went wrong and what to do next.

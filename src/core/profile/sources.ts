@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ExtractedProfile, Profile, Source } from "./schemas.ts";
 
 export type CvFileText = { name: string; sha256: string; text: string };
+export type PassageRange = { start: number; end: number };
 
 export const DEFAULT_WORK_AUTHORISATION = "Right to work in Spain, no sponsorship needed";
 
@@ -19,11 +20,34 @@ function normalise(text: string): string {
     .trim();
 }
 
-/** Whether the text holds the passage as whole words. "+" and "#" belong to a word, as in "C++". */
+/** What each normalised character stands for in the original text. */
+const VARIANTS: Record<string, string> = { "-": "[-–—]", '"': '["“”]', "'": "['‘’]", " ": "[\\s•◦▪●‣∙]+" };
+
+/** Where the text holds the passage as whole words. "+" and "#" belong to a word, as in "C++". */
+export function locatePassage(passage: string, text: string): PassageRange | undefined {
+  const pattern = normalise(passage).replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&").replace(/[-"' ]/g, (character) => VARIANTS[character]);
+  const match = pattern && new RegExp(`(?<![\\p{L}\\p{N}+#])${pattern}(?![\\p{L}\\p{N}+#])`, "u").exec(text);
+  return match ? { start: match.index, end: match.index + match[0].length } : undefined;
+}
+
 export function passageFound(passage: string, text: string): boolean {
-  const wanted = normalise(passage);
-  const escaped = wanted.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
-  return wanted !== "" && new RegExp(`(?<![\\p{L}\\p{N}+#])${escaped}(?![\\p{L}\\p{N}+#])`, "u").test(normalise(text));
+  return locatePassage(passage, text) !== undefined;
+}
+
+/** The range of every passage that is in its file, by item id. The level of a language is under `<id>:level`. */
+export function passageRanges(profile: Profile, files: { sha256: string; text: string }[]): Record<string, PassageRange> {
+  const { contact, education, experience, projects, publicationsAndAwards, hardSkills, softSkills, languages, workAuthorisation } = profile;
+  const items: { id: string; source?: Source }[] = [
+    ...contact, ...education, ...experience, ...projects, ...publicationsAndAwards, ...hardSkills, ...softSkills, ...languages,
+    ...[...experience, ...projects].flatMap((entry) => entry.highlights),
+    ...languages.map(({ id, levelSource }) => ({ id: `${id}:level`, source: levelSource })),
+    ...(workAuthorisation ? [workAuthorisation] : []),
+  ];
+  return Object.fromEntries(items.flatMap(({ id, source }) => {
+    const text = source?.kind === "cv" && files.find(({ sha256 }) => sha256 === source.file)?.text;
+    const range = text && locatePassage(source.passage, text);
+    return range ? [[id, range]] : [];
+  }));
 }
 
 /** Turns Claude's answer into a stored profile: ids added, every passage checked, defaults set. */

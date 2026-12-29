@@ -5,7 +5,7 @@ import { getAiEngine } from "../ai/index.ts";
 import { extractCvText } from "../cv-text/extract.ts";
 import { extractProfile } from "./extract.ts";
 import type { ExtractedProfile, Profile } from "./schemas.ts";
-import { passageFound, toProfile, uniqueByContent } from "./sources.ts";
+import { locatePassage, passageFound, passageRanges, toProfile, uniqueByContent } from "./sources.ts";
 
 const empty: ExtractedProfile = {
   contact: [], education: [], experience: [], projects: [], publicationsAndAwards: [], hardSkills: [], softSkills: [], languages: [],
@@ -13,18 +13,27 @@ const empty: ExtractedProfile = {
 const file = (text: string, sha256 = "sha-a", name = "CV.pdf") => ({ name, sha256, text });
 
 test.each([
-  ["a passage that crosses a line break", "serves telemetry from 40\nwarehouse robots", "from 40 warehouse robots"],
-  ["runs of spaces and tabs", "Backend \t Intern", "Backend Intern"],
-  ["en and em dashes", "Jul 2022 – Sep 2022 — Acme", "Jul 2022 - Sep 2022 - Acme"],
-  ["curly quotes", "“Low-Cost” at the faculty’s day", "\"Low-Cost\" at the faculty's day"],
-  ["a bullet", "• Built a REST API", "Built a REST API"],
-  ["a bullet in the passage only", "Built a REST API", "• Built a REST API"],
-  ["a skill followed by punctuation", "Java, Python", "Java"],
-  ["a later occurrence", "JavaScript and Java", "Java"],
-  ["C++ itself", "C++ and C#", "C++"],
-  ["a name inside a dotted name", "Node.js", "Node"],
-])("found: %s", (_, text, passage) => {
+  // The last value is the part of the CV text that the pane marks.
+  ["a passage that crosses a line break", "serves telemetry from 40\nwarehouse robots", "from 40 warehouse robots", "from 40\nwarehouse robots"],
+  ["a passage that crosses a bullet", "Skills\n• Java\n• Python", "Java Python", "Java\n• Python"],
+  ["runs of spaces and tabs", "Backend \t Intern", "Backend Intern", "Backend \t Intern"],
+  ["en and em dashes", "In Jul 2022 – Sep 2022 — Acme", "Jul 2022 - Sep 2022 - Acme", "Jul 2022 – Sep 2022 — Acme"],
+  ["an en dash in the passage only", "Jul 2022 - Sep 2022", "Jul 2022 – Sep 2022", "Jul 2022 - Sep 2022"],
+  ["curly quotes", "“Low-Cost” at the faculty’s day", "\"Low-Cost\" at the faculty's day", "“Low-Cost” at the faculty’s day"],
+  ["a bullet", "• Built a REST API", "Built a REST API", "Built a REST API"],
+  ["a bullet in the passage only", "Built a REST API", "• Built a REST API", "Built a REST API"],
+  ["a skill followed by punctuation", "Java, Python", "Java", "Java"],
+  ["a later occurrence", "JavaScript and Java", "Java", "Java"],
+  ["C++ itself", "C++ and C#", "C++", "C++"],
+  ["a name inside a dotted name", "Node.js", "Node", "Node"],
+])("found: %s", (_, text, passage, marked) => {
   expect(passageFound(passage, text)).toBe(true);
+  const { start, end } = locatePassage(passage, text)!;
+  expect(text.slice(start, end)).toBe(marked);
+});
+
+test("the later occurrence is marked, not the longer word before it", () => {
+  expect(locatePassage("Java", "JavaScript and Java")).toEqual({ start: 15, end: 19 });
 });
 
 test.each([
@@ -36,6 +45,7 @@ test.each([
   ["a passage of only spaces or a bullet", "a • b", " • "],
 ])("not found: %s", (_, text, passage) => {
   expect(passageFound(passage, text)).toBe(false);
+  expect(locatePassage(passage, text)).toBeUndefined();
 });
 
 test("a highlight's text is its passage, so a reworded highlight is not found", () => {
@@ -126,4 +136,22 @@ test.each([
   if (!result.ok) throw new Error(result.error.message);
   expect(passages(result.value).missing).toEqual(missing);
   expect(passages(result.value).found.length).toBeGreaterThan(8);
+});
+
+test("the range of every found passage is known by item, and a language level has its own", () => {
+  const files = [file("Tapas\nBuilt an app", "sha-a"), file("Skills: Java\nEnglish (C1)", "sha-b")];
+  const profile = toProfile({
+    ...empty,
+    projects: [{ name: "Tapas", dates: "", source: { file: 1, passage: "Tapas" }, highlights: [{ file: 1, text: "Built an app" }] }],
+    hardSkills: [{ name: "Java", source: { file: 2, passage: "Java" } }, { name: "COBOL", source: { file: 2, passage: "COBOL" } }],
+    languages: [{ language: "English", source: { file: 2, passage: "English" }, level: "C1", levelSource: { file: 2, passage: "English (C1)" } }],
+  }, files);
+  const [project] = profile.projects;
+  expect(passageRanges(profile, files)).toEqual({
+    [project.id]: { start: 0, end: 5 },
+    [project.highlights[0].id]: { start: 6, end: 18 },
+    [profile.hardSkills[0].id]: { start: 8, end: 12 },
+    [profile.languages[0].id]: { start: 13, end: 20 },
+    [`${profile.languages[0].id}:level`]: { start: 13, end: 25 },
+  });
 });

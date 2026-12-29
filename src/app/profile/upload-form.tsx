@@ -30,22 +30,22 @@ export function UploadForm() {
   const failed = result && !result.ok ? result : null;
 
   return (
-    <form action={submit}>
+    <form className="card" action={submit}>
       <label>
         CV files (PDF or DOCX, in English, 10 MB in total)
         <input type="file" multiple accept=".pdf,.docx" disabled={pending} onChange={choose} />
       </label>
       {files.length > 0 && (
-        <ul aria-label="Chosen files">
+        <ul className="chosen-files" aria-label="Chosen files">
           {files.map((file, index) => (
             <li key={index}>
               {file.name}{" "}
-              <button type="button" aria-label={`Remove ${file.name}`} disabled={pending} onClick={() => setFiles(files.filter((_, i) => i !== index))}>Remove</button>
+              <button type="button" className="text-button" aria-label={`Remove ${file.name}`} disabled={pending} onClick={() => setFiles(files.filter((_, i) => i !== index))}>Remove</button>
             </li>
           ))}
         </ul>
       )}
-      <button disabled={pending || files.length === 0}>{failed?.retry ? "Retry" : "Upload and extract"}</button>
+      <button className="primary" disabled={pending || files.length === 0}>{failed?.retry ? "Retry" : "Upload and extract"}</button>
       {pending ? <Progress /> : failed && <p role="alert" className="error">{failed.message}</p>}
     </form>
   );

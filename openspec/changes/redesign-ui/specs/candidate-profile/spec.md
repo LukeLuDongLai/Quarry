@@ -35,7 +35,7 @@ The Profile page SHALL show the current version one section at a time. The sideb
 - **THEN** the sidebar shows 19 beside "Hard skills", and the main area shows the hard skills and no other section
 
 ### Requirement: CV pane
-The Profile page and the review form SHALL have a pane with the extracted text of the CV files, which I can open and close. It is closed at first on the Profile page and open at first in the review form. While it is closed, every item with a source MUST show its source beside or below it.
+The Profile page and the review form SHALL have a pane with the extracted text of the CV files, which I can open and close. It is closed at first on the Profile page and open at first in the review form. While it is closed, every item with a source MUST show its source beside or below it. On the Profile page, a highlight from the same file as its heading may leave the file out when its passage was found.
 
 #### Scenario: Closing and opening the pane
 - **WHEN** I close the CV pane in the review form and then choose "Show CV"
@@ -44,6 +44,10 @@ The Profile page and the review form SHALL have a pane with the extracted text o
 #### Scenario: Sources while the pane is closed
 - **WHEN** the CV pane is closed on the Profile page
 - **THEN** every item with a source shows its file, or "entered by me", and its passage when that differs from the item's own text
+
+#### Scenario: Highlights from the file of their heading
+- **WHEN** the CV pane is closed on the Profile page, and an experience from "cv.pdf" has one highlight from "cv.pdf" and one from "cv.docx", both found
+- **THEN** the heading shows "cv.pdf", the first highlight shows no file, and the second shows "cv.docx"
 
 ### Requirement: Go to the passage of an item
 Choosing an item with a CV source SHALL show that item's file in the CV pane, scroll to its passage and mark it. On the Profile page this also opens the pane. A passage the app counts as found MUST be marked in the text, also when it differs from the CV only in line breaks, bullets, dashes or quotation marks.

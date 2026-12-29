@@ -3,7 +3,7 @@
 The Playwright tests: they build the app and run it on port 3100 with the fake engine and a temporary data folder.
 
 - `global-setup.ts`: fails the run when a test started Claude or changed `data/`, and deletes the temporary folder.
-- `empty-database.ts`: empties the database and the uploads. `helpers.ts`: upload, confirm and discard steps.
+- `empty-database.ts`: empties the database and the uploads. `helpers.ts`: upload, confirm and discard steps, and opening a section of the profile or the draft.
 - `bin/claude`: stands in for Claude Code and makes the run fail when anything starts it.
 
 Rules:

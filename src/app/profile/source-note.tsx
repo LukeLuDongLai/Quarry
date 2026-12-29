@@ -1,6 +1,8 @@
 import type { Source } from "@/core/profile/schemas.ts";
 import type { CvFile } from "@/core/profile/versions.ts";
 
+export const NOT_FOUND = <strong className="mark">Passage not found in CV</strong>;
+
 /** Names by sha256. A repeated name gets a number, as in "CV.pdf (2)". */
 export function fileLabels(files: CvFile[]): Record<string, string> {
   return Object.fromEntries(files.map(({ sha256, originalName }, i) => {
@@ -9,12 +11,14 @@ export function fileLabels(files: CvFile[]): Record<string, string> {
   }));
 }
 
-export function SourceNote({ source, labels, title = "Source" }: { source: Source; labels: Record<string, string>; title?: string }) {
-  if (source.kind === "me") return <p className="source">{title}: entered by me</p>;
+/** Where an item comes from. Its passage is left out when it is the item's `own` text. `name` says which part of the item it is about. */
+export function SourceNote({ source, cvs, own, name }: { source: Source; cvs: { sha256: string; name: string }[]; own?: string; name?: string }) {
+  if (source.kind === "me") return <p className="source">{name ? `${name}: entered by me` : "Entered by me"}</p>;
   return (
     <p className="source">
-      {title}: “{source.passage}” in {labels[source.file]}
-      {!source.found && <strong className="mark"> passage not found in CV</strong>}
+      {source.passage !== own && <span className="passage">“{source.passage}”</span>}
+      <span>{cvs.find(({ sha256 }) => sha256 === source.file)?.name}</span>
+      {!source.found && NOT_FOUND}
     </p>
   );
 }

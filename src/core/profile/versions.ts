@@ -1,4 +1,4 @@
-import { desc, eq, max } from "drizzle-orm";
+import { desc, eq, inArray, max } from "drizzle-orm";
 import type { AppData } from "../db/client.ts";
 import { cvFiles, profileDraft, profileDraftFiles, profileVersionFiles, profileVersions } from "../db/schema.ts";
 import type { Profile } from "./schemas.ts";
@@ -12,6 +12,12 @@ export const DRAFT_GONE: Refused = { ok: false, message: "This draft no longer e
 function filesOf({ db }: AppData, number: number): CvFile[] {
   return db.select({ sha256: cvFiles.sha256, originalName: cvFiles.originalName }).from(profileVersionFiles)
     .innerJoin(cvFiles, eq(cvFiles.sha256, profileVersionFiles.sha256)).where(eq(profileVersionFiles.number, number)).all();
+}
+
+/** The files with the text extracted from them, in the given order. */
+export function cvTexts({ db }: AppData, files: CvFile[]): (CvFile & { text: string })[] {
+  const texts = db.select({ sha256: cvFiles.sha256, text: cvFiles.text }).from(cvFiles).where(inArray(cvFiles.sha256, files.map((file) => file.sha256))).all();
+  return files.flatMap((file) => texts.filter(({ sha256 }) => sha256 === file.sha256).map(({ text }) => ({ ...file, text })));
 }
 
 /** The latest confirmed version: the only profile later features may read. */

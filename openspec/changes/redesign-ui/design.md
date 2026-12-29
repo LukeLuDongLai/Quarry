@@ -52,7 +52,7 @@ The whole row of an item can be clicked, and it holds a real button ("Show in th
 
 `profile-view.tsx` becomes a client component that holds the section, the chosen item and whether the pane is open. The section names and their order are in one list, `profile/sections.ts`, which the review form uses too: Experience, Projects, Education, Hard skills, Soft skills, Languages, Publications and awards, Contact details, Details.
 
-- While the pane is closed, sources are in the right margin. A highlight from the same file as its heading shows its file only on its heading; its own text is its passage.
+- While the pane is closed, sources are in the right margin. A highlight whose passage was found in the same file as its heading shows the file only on the heading; its own text is its passage.
 - Skills share one card; every other item has its own.
 - The versions are at the bottom of the sidebar, each with its number, date and CV files, as "Profile history" requires.
 
