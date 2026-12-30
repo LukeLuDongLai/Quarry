@@ -52,3 +52,14 @@ export const Profile = z.object({
   careerGapNotes: z.string().optional(),
 });
 export type Profile = z.infer<typeof Profile>;
+
+/** Everything in a profile that has its own source. The level of a language is under `<id>:level`. */
+export function sourcedItems(profile: Profile): { id: string; source?: Source }[] {
+  const { contact, education, experience, projects, publicationsAndAwards, hardSkills, softSkills, languages, workAuthorisation } = profile;
+  return [
+    ...contact, ...education, ...experience, ...projects, ...publicationsAndAwards, ...hardSkills, ...softSkills, ...languages,
+    ...[...experience, ...projects].flatMap((entry) => entry.highlights),
+    ...languages.map(({ id, levelSource }) => ({ id: `${id}:level`, source: levelSource })),
+    ...(workAuthorisation ? [workAuthorisation] : []),
+  ];
+}

@@ -5,7 +5,7 @@ import { diffProfiles } from "./diff.ts";
 import { discardDraft, getDraft, saveDraft, startEdit } from "./draft.ts";
 import type { Profile } from "./schemas.ts";
 import { uploadCvs } from "./upload.ts";
-import { currentVersion } from "./versions.ts";
+import { currentVersion, cvTexts } from "./versions.ts";
 
 const upload = (app: AppData) => uploadCvs(app, countingEngine().engine, [fixture("cv.pdf")]);
 /** Saves the draft with a change made to a copy of it, as the review form does. */
@@ -22,6 +22,15 @@ test("an edit starts from the current version, with its items, sources and files
   confirmStoredDraft(app);
   expect(startEdit(app)).toEqual({ ok: true });
   expect(getDraft(app)).toMatchObject({ kind: "edit", baseVersion: 1, data: currentVersion(app)!.data, files: currentVersion(app)!.files });
+});
+
+test("the text of an uploaded draft's CV can be read, and is gone once the draft is discarded", async () => {
+  const app = tempApp();
+  await upload(app);
+  const { files } = getDraft(app)!;
+  expect(cvTexts(app, files)).toEqual([{ ...files[0], text: expect.stringContaining("Backend Intern") }]);
+  discardDraft(app);
+  expect(cvTexts(app, files)).toEqual([]);
 });
 
 test("an edit needs a confirmed version and no other draft", async () => {

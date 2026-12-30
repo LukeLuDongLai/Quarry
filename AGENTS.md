@@ -15,6 +15,7 @@ Read only what the task needs. Add a row when a document is created.
 | `openspec/changes/` | Working on a change: its proposal, design, tasks and spec deltas |
 | [RAID log](docs/RAID.md) | Writing or implementing a change, or when an assumption turns out wrong |
 | [Decision records](docs/adr/README.md) | Before making, reversing or working around an architectural decision |
+| [Design](docs/DESIGN.md) | Before adding a page or changing how one looks or is laid out |
 | [Workflow](docs/WORKFLOW.md) | When I ask which step comes next or how to run one |
 
 ## Development workflow
@@ -55,7 +56,7 @@ Read only what the task needs. Add a row when a document is created.
 | Category | Files | Rule |
 | --- | --- | --- |
 | Persistent instructions | `AGENTS.md`, directory `AGENTS.md`, `CLAUDE.md`, `openspec/config.yaml` | Lasting rules only. Keep them short. `CLAUDE.md` imports this file and holds only Claude Code-specific notes. |
-| Living documentation | `README.md`, `openspec/specs/`, `docs/RAID.md`, `docs/WORKFLOW.md` | Update in the same change when behavior, setup, commands or a RAID item's state change. |
+| Living documentation | `README.md`, `openspec/specs/`, `docs/RAID.md`, `docs/WORKFLOW.md`, `docs/DESIGN.md` | Update in the same change when behavior, setup, commands, design rules or a RAID item's state change. |
 | Working documentation | Active changes in `openspec/changes/` | Update while the work is in progress: tasks, decisions, verification results. |
 | Historical records | `openspec/changes/archive/`, accepted ADRs | Do not rewrite. Fix links only. To change a decision, supersede its ADR with a new one. |
 

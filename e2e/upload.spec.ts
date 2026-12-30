@@ -1,15 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
 import { startFromEmptyDatabase } from "./empty-database.ts";
-import { chooseAndUpload, confirm, cv, discard, uploadDraft } from "./helpers.ts";
+import { chooseAndUpload, confirm, cv, discard, openSection, uploadDraft } from "./helpers.ts";
 
 startFromEmptyDatabase();
 
 const uploadField = /^CV files/;
+/** The files of the draft, which the CV pane shows as tabs. */
+const draftFiles = (page: Page) => page.getByRole("group", { name: "CV files" }).getByRole("button");
 const chosenFiles = (page: Page) => page.getByRole("list", { name: "Chosen files" }).getByRole("listitem");
 
 test("a PDF and a DOCX become one draft, which can be continued or discarded", async ({ page }) => {
   await uploadDraft(page, [cv("cv.pdf"), cv("cv.docx")]);
-  await expect(page.getByText("in cv.docx").first()).toBeVisible();
+  await expect(draftFiles(page)).toHaveCount(2);
+  await expect(page.getByRole("group", { name: "Experience 1", exact: true }).getByRole("group")).toHaveCount(3);
 
   await page.goto("/profile");
   await expect(page.getByText("No profile is confirmed yet.")).toBeVisible();
@@ -28,8 +31,8 @@ test("files chosen one after the other are uploaded together", async ({ page }) 
   await page.getByLabel(uploadField).setInputFiles([cv("cv.docx")]);
   await expect(chosenFiles(page)).toHaveText([/cv\.pdf/, /cv\.docx/]);
   await page.getByRole("button", { name: "Upload and extract" }).click();
-  await expect(page.getByText("in cv.pdf").first()).toBeVisible();
-  await expect(page.getByText("in cv.docx").first()).toBeVisible();
+  await expect(draftFiles(page)).toHaveCount(2);
+  for (const name of ["cv.pdf", "cv.docx"]) await expect(draftFiles(page).filter({ hasText: name })).toBeVisible();
   await discard(page);
 });
 
@@ -42,8 +45,7 @@ test("a removed file is not uploaded, and can be chosen again", async ({ page })
   await expect(chosenFiles(page)).toHaveText([/cv\.pdf/, /cv\.docx/]);
   await page.getByRole("button", { name: "Remove cv.docx" }).click();
   await page.getByRole("button", { name: "Upload and extract" }).click();
-  await expect(page.getByText("in cv.pdf").first()).toBeVisible();
-  await expect(page.getByText("in cv.docx")).toHaveCount(0);
+  await expect(draftFiles(page)).toHaveText(["cv.pdf"]);
   await discard(page);
 });
 
@@ -128,6 +130,7 @@ test("the review and confirm pages of a discarded draft cannot change or confirm
   await outdatedConfirm.getByRole("button", { name: "Confirm as version 1" }).click();
   await expect(outdatedConfirm.getByText("This draft no longer exists")).toBeVisible();
   await page.reload();
+  await openSection(page, "Education");
   await expect(page.getByRole("group", { name: "Education entry 1" }).getByLabel("Dates")).toHaveValue("2020 - 2024");
   await discard(page);
 });

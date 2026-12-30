@@ -149,6 +149,7 @@ Then do the manual steps listed in `tasks.md`, use the feature as you would for 
 - Unproven facts, risks, issues and dependencies: `docs/RAID.md`. High impact items must be settled before design.
 - Significant architectural decisions: `docs/adr/`, one per file. Never rewrite an accepted ADR; write a new one that supersedes it.
 - Implementation decisions for one change: its `design.md`.
+- Lasting rules for how pages look and behave: `docs/DESIGN.md`. The values are in `src/app/globals.css`.
 - Product decisions and approval: the proposal's Decisions and Approval sections.
 
 ## After each milestone

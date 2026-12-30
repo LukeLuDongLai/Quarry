@@ -13,14 +13,14 @@ export function ResetDialog() {
 
   return (
     <>
-      <button onClick={() => dialog.current?.showModal()}>Delete all data...</button>
+      <button className="danger" onClick={() => dialog.current?.showModal()}>Delete all data...</button>
       <dialog ref={dialog} aria-labelledby="reset-title">
         <h2 id="reset-title">Delete all data?</h2>
         <p>This deletes every profile version, the draft, the uploaded CV files and every job. It cannot be undone.</p>
         <form action={reset}>
-          <div className="row">
+          <div className="actions">
             <button type="button" autoFocus onClick={() => dialog.current?.close()}>Cancel</button>
-            <button disabled={pending}>Delete everything</button>
+            <button className="danger" disabled={pending}>Delete everything</button>
           </div>
         </form>
       </dialog>
