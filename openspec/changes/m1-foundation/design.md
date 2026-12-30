@@ -15,7 +15,7 @@ The repository has no code yet. The motivation and scope are in proposal.md; the
 **Goals:**
 - Cut the context each Claude call loads to what the task needs (R2). This is the first priority.
 - Keep every rule that touches Claude, the database or `data/` behind one module, so later milestones reuse it unchanged.
-- Make every spec scenario testable with the fake engine, except the opt-in smoke check and the two manual checks named under Testing.
+- Make every spec scenario testable. The fake engine covers the app's own behaviour, the opt-in smoke check covers the scenarios that depend on Claude's answer, and the manual checks are named under Testing.
 
 **Non-Goals:**
 - Conversations with `--resume` (F6) and the daily pipeline. The engine interface leaves room for them, but M1 builds neither.
@@ -45,13 +45,13 @@ interface AiEngine {
   run<T>(task: { name: string; system: string; prompt: string; schema: ZodType<T>; model: string }): Promise<AiResult<T>>;
 }
 type AiResult<T> = { ok: true; value: T; inputTokens: number } | { ok: false; error: AiError };
-type AiError = { kind: "failed" | "invalid_output" | "usage_limit" | "not_logged_in"; message: string };
+type AiError = { kind: "failed" | "invalid_output" | "usage_limit" | "not_logged_in" | "cli_not_found"; message: string };
 ```
 
-- The engine returns errors as values and never throws for an expected failure. It never retries.
+- The engine returns errors as values and never throws for an expected failure. It starts `claude` once per call and never retries. Claude Code itself retries temporary API failures, up to 10 times by default; the timeout in decision 4 covers those retries.
 - `inputTokens` is the sum of the CLI's `input_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`. The smoke check reports it (R2).
 - `FakeEngine` returns canned values or errors for each task name. Vitest and Playwright use it. `QUARRY_AI_ENGINE=fake` selects it in the running app.
-- In the running app, `FakeEngine` picks its behaviour from the uploaded file's name in the prompt: `usage-limit.pdf`, `failed.pdf` and `invalid.pdf` return that error, `slow.pdf` waits a few seconds, and any other name succeeds at once. Playwright can then reach every state without a test-only page or route.
+- In the running app, `FakeEngine` picks its behaviour from the uploaded file's name in the prompt: `usage-limit.pdf`, `failed.pdf`, `invalid.pdf`, `not-logged-in.pdf` and `cli-not-found.pdf` return that error, `slow.pdf` waits a few seconds and succeeds, `passage-missing.pdf` returns one item whose passage is not in the CV, and any other name succeeds at once. A success is a result written for the two made-up CVs in `test-fixtures/`, uploaded alone or together, so its passages are found. The files with special names are copies of the PDF one. Playwright can then reach every state without a test-only page or route.
 - `ClaudeCodeCliEngine` is the only code that spawns `claude`.
 
 *Alternative:* throw exceptions. Callers would have to remember that a usage limit is not a bug, and the spec treats it differently from other failures.
@@ -82,10 +82,13 @@ When a later task needs a skill, such as job-description analysis in M2, the tas
 ### 4. Errors, usage limits and the CLI version (A3, R3)
 
 - An exit code other than 0, or `is_error: true`, is a failure. The spikes showed that `subtype` stays `"success"` even then.
-- `api_error` and `terminal_reason` decide the error kind:
-  - `no_credential` becomes `not_logged_in`;
-  - the usage-limit and rate-limit categories documented for Claude Code become `usage_limit`;
+- `api_error`, `api_error_status` and `terminal_reason` decide the error kind:
+  - `api_error` `rate_limit`, or status 429, becomes `usage_limit`. A 429 can also be a short throttle that is not my plan's limit; "try later" fits both;
+  - `api_error` `no_credential` or `authentication_failed` becomes `not_logged_in`;
+  - `terminal_reason` `structured_output_retry_exhausted` becomes `invalid_output`;
   - anything else becomes `failed`.
+- Only `no_credential` was seen in a spike. The other values come from the [Agent SDK reference](https://code.claude.com/docs/en/agent-sdk/typescript), read on 2026-12-27; that `claude -p` puts the same names in `api_error` is not tested (A3).
+- When the `claude` program is not found (spawn error `ENOENT`), also during the version check, the kind is `cli_not_found`, and the message says to check that Claude Code is installed. Any other spawn error is `failed`.
 - **Messages:** the app shows and logs a fixed text for each error kind, plus `api_error`, `terminal_reason` and the exit code. It never shows or logs the CLI's `result`, stderr, the prompt or a file path, because they can contain CV text or personal data.
 - A3 is accepted, so a usage limit the engine does not recognise shows as a generic failure, and nothing is saved.
 - A JSON result that does not parse, or a `structured_output` that does not validate against the Zod schema, is `invalid_output`.
@@ -100,7 +103,9 @@ When a later task needs a skill, such as job-description analysis in M2, the tas
 ### 5. CV text
 
 - PDF: unpdf. The stored text is the lines rebuilt from the pdf.js text items, which is the A5 method.
-- DOCX: mammoth's raw text. This half of A5 was accepted without a test.
+- DOCX: mammoth's raw text. It was accepted without a test (A8).
+- **Links:** the visible text does not hold the address behind a linked word such as "LinkedIn". The app reads the addresses from the PDF's link annotations and the DOCX's hyperlinks, and adds those the text does not print under a last line "Links:", as `LinkedIn: https://...`. They come last and not beside the word, because a highlight must stay an exact copy of its bullet.
+- **Unreadable files:** an extractor that throws (a damaged or password-protected file), or a text that is empty after trimming (a scanned PDF), rejects the whole upload before the engine is called. The message names each such file and the reason, and never the extractor's own error text. mammoth does not say that a DOCX is password-protected; the app recognises it by the `EncryptedPackage` stream Office stores it in.
 - The text of each file is stored with the file. The passage check compares against the same text that was sent to Claude.
 - **What leaves the Mac:** the extraction sends Claude the text and names of the uploaded CVs, with the instructions and the output schema. It does not send the files themselves. Nothing else in M1 calls Claude.
 
@@ -122,11 +127,11 @@ Two Zod schemas, each the only definition of its shape:
 - **Source per item:** changing any value of an item sets its source to `{ kind: "me" }` and keeps its ID. Highlights are items of their own. A language has `source` and `levelSource`. Moving a skill between hard and soft keeps its ID and source.
 
 After Claude answers:
-1. The app checks every passage against its file's text. Before comparing, both sides are normalised: every run of whitespace, line breaks included, becomes one space, en and em dashes become `-`, curly quotes become straight quotes, and bullets are removed.
-2. A passage that matches is `found: true`. One that does not match is `found: false`, and the review form shows the "passage not found in CV" mark.
+1. The app checks every passage against its file's text. Before comparing, both sides are normalised: every run of whitespace, line breaks included, becomes one space, en and em dashes become `-`, curly quotes become straight quotes, and bullets are removed. The passage must match as whole words: the characters just before and after the match are not a letter, a digit, `+` or `#`. Any occurrence in the text counts. So "Java" is not found in "JavaScript", nor "C" in "C++".
+2. A passage that matches is `found: true`. One that does not match, or is empty, is `found: false`, and the review form shows the "passage not found in CV" mark.
 3. If the CV did not state work authorisation, the app sets the default text with `{ kind: "me" }`.
 
-`found: true` means the passage is in the CV, not that it supports the whole item. The review form shows the passage beside the item, so I judge that.
+`found: true` means the passage is in the CV, not that it supports the whole item. A name inside a dotted name still matches, such as "Node" in "Node.js". The review form shows the passage beside the item, so I judge that.
 
 Example, with `a1…` for a file's sha256:
 
@@ -157,14 +162,21 @@ Example, with `a1…` for a file's sha256:
 ```
 
 The prompt tells Claude to:
+- extract only what the CVs state, and give the shortest passage that supports each item;
 - copy every passage character for character, and write a space where it crosses a line break;
 - copy each highlight, publication and award in full, from its first word to its last, without rewording or dropping a part;
 - take hard skills from the whole CV, projects and experience included, and list each skill once;
-- list one hard skill per item: "Java (Spring Boot)" becomes "Java" and "Spring Boot", each with the same passage. A combined item would not match a job that names only one of them.
+- list one hard skill per item: "Java (Spring Boot)" becomes "Java" and "Spring Boot", each with the same passage. A combined item would not match a job that names only one of them;
+- combine all files into one profile, as described under "Several CVs" above;
+- list each publication and each award as a separate entry, and put a GPA or honours in the `details` of its education entry;
+- give a language a level only when the CV states it on the scale, and never convert words such as "fluent" into a level;
+- set the work authorisation only when a CV states it, copied as written.
 
-**Why a highlight has no separate passage:** in the first two A4 runs, the passage of 7 of 12 and 8 of 13 highlights stopped at the first line. Worse, the text of 1 and 3 highlights was reworded or cut, and nothing was marked, because the short passage was in the CV. With one copy, a reworded highlight is not found in the CV and gets the mark. In the third run, with this prompt and format, all 13 highlights were complete and in the CV, and combined skills were split.
+The tested wording is `system` in `spikes/extraction-rules/extract.mjs` on branch `spike/extraction-rules`. The implementation starts from it.
 
-The third run also showed two gaps. My CV's publications, awards and GPAs had no field, and skills named only in projects or experience, such as SQLite, were missing. The fields and the whole-CV rule above close them; they are not tested yet, so the real extraction in tasks.md checks them.
+**Why a highlight has no separate passage:** in the first two A4 runs, the passage of 7 of 12 and 8 of 13 highlights stopped at the first line. Worse, the text of 1 and 3 highlights was reworded or cut, and nothing was marked, because the short passage was in the CV. With one copy, a reworded highlight is not found in the CV and gets the mark. In the third run, with the copy and skill-splitting rules above and this format, all 13 highlights were complete and in the CV, and combined skills were split.
+
+The third run also showed two gaps. My CV's publications, awards and GPAs had no field, and skills named only in projects or experience, such as SQLite, were missing. The fields and the whole-CV rule above close them; a later spike with two made-up CVs confirmed them, and the combining of several CVs, in 3 of 3 runs (RAID A6, A7). My own CV was not tested with these rules, so the smoke check and the real extraction in tasks.md check them again after implementation.
 
 A highlight cut short at its end, with nothing else changed, is still found in the CV and is not marked. I check that in the review form.
 
@@ -183,21 +195,24 @@ Drizzle tables:
 | `profile_version_files` | `number`, `sha256` |
 | `jobs` | `id`, `company`, `title`, `location`, `work_mode` (`on-site`, `hybrid`, `remote` or `not-stated`), `url`, `jd_text`, `source`, `added_on`, `profile_version` (nullable), `fingerprint` (unique) |
 
-- **Uploads:** an upload is offered only while there is no version and no draft. No transaction is open during the Claude call.
+- **Uploads:** an upload is offered only while there is no version and no draft. The server checks this again before the steps below, and refuses an upload from an outdated page without calling the engine. No transaction is open during the Claude call.
   1. Set an in-memory "extracting" flag. If it is already set, refuse the upload. The flag is cleared when the upload ends, whatever the result, and a restart clears it too. It lives on `globalThis`, so every route of the one Next.js process sees the same flag.
-  2. Keep the files in memory, extract their text and call the engine.
+  2. Keep the files in memory and extract their text. If any file is rejected (decision 5), stop here. Otherwise call the engine.
   3. If the call succeeded, empty `data/uploads/`, store the files as `data/uploads/<sha256>.<ext>`, and write `cv_files`, the draft and its file links in one transaction. If this step fails, empty `data/uploads/` again.
 
   A failed call has written nothing, so there is nothing to clean up. Emptying `data/uploads/` is safe, because with no version and no draft no file in it is in use. Only the app writes to that folder; CVs I keep in `data/cv/` myself are never touched.
 - **Discard:** the app deletes the draft. For an upload draft it also deletes the `cv_files` rows and empties `data/uploads/`: no version exists yet, so nothing else uses them.
 - **Confirm:** one transaction inserts version `max(number) + 1`, or 1 when the table is empty. It copies the draft's file links: an edit draft takes the files of its base version. Then it deletes the draft.
-- **Edit:** a new draft copies the current version's `data`. Items keep their IDs, added items get new IDs, and a changed item gets the source `{ kind: "me" }` (decision 6).
+- **Edit:** offered only while a version exists and no draft does; the server checks this again and refuses otherwise. A new draft copies the current version's `data`. Items keep their IDs, added items get new IDs, and a changed item gets the source `{ kind: "me" }` (decision 6).
+- **Outdated pages:** the review form and the confirm page send the `created_at` of the draft they were opened for. If the stored draft has another one, the app refuses to save or confirm.
+- **Empty values:** when the app compares items, for their source or in the diff, an empty value is the same as a missing one.
 - **Diff:** for each section, the app compares items by ID: added, removed, or changed (a field value or the source differs). The details are compared field by field.
 - **The ADR 0004 note on "Same CV uploaded again":** that requirement was removed after the ADR was accepted. The `cv_files` table is still keyed by content hash, which gives sources a stable reference to a file; no upload rule depends on it now.
 
 ### 8. Jobs
 
 - **Fingerprint:** `company|title|location`. For each part, in this order: Unicode NFC, lowercase, replace punctuation except `+` and `#` with a space, collapse spaces, trim. Accents and level words are kept.
+- **Required fields:** the server action trims company, title, location and JD text, and refuses an empty one. The form shows which field is missing and keeps the values.
 - **Adding a job:** an insert that conflicts on `fingerprint` returns the existing job, and the page shows it.
 - **Profile version:** `profile_version` holds the current version number when the job is added, or null.
 
@@ -207,13 +222,18 @@ Drizzle tables:
 
 ### 10. Long calls (R1)
 
-The upload form disables itself while the extraction runs, and shows "Extracting your profile..." with the elapsed seconds. It uses React's pending state for server actions, so it needs no polling or job queue. `experimental.serverActions.bodySizeLimit` is `10mb`, because the Next.js default of 1 MB is too small for several CVs or one with a photo. The disabled form covers one tab. The flag in decision 7 covers the others: an upload there is refused with "An extraction is already running".
+The upload form disables itself while the extraction runs, and shows "Extracting your profile..." with the elapsed seconds. It uses React's pending state for server actions, so it needs no polling or job queue. The limit for one upload is 10 MB in total, because the Next.js default of 1 MB is too small for several CVs or one with a photo. The form checks it before sending, because a request over the Next.js limit fails without a useful message. `experimental.serverActions.bodySizeLimit` is `11mb`, which leaves room for the form data around the files.
+
+The form keeps the chosen files in component state, because a file input replaces its files on every choice and React clears it after the action returns. Each choice is added to that list and the input is emptied, so a removed file can be chosen again. The server already uses files with the same content once, so the form does not look for duplicates. "Retry" submits the same files again; after a reload I choose them again.
+
+The disabled form covers one tab. The flag in decision 7 covers the others: an upload there is refused with "An extraction is already running".
 
 ### 11. Reset
 
 The Settings page asks for confirmation in a dialog that lists what will be deleted. While an extraction runs, the app refuses the reset and says why; the 5-minute timeout limits the wait. Otherwise the app:
 1. deletes `data/uploads/`;
-2. deletes every row of every app table in one transaction.
+2. deletes every row of every app table in one transaction;
+3. runs `VACUUM` and truncates the write-ahead log, because SQLite keeps the content of deleted rows in its files. If another process is reading the database, the log cannot be truncated and this step fails.
 
 If a step fails, the page shows an error, and running the reset again finishes it.
 
@@ -237,8 +257,16 @@ It does not delete the database file. This keeps the migrations applied, and lea
   - a failed save after a successful call leaves no rows and no files;
   - discarding an uploaded draft leaves no files or text.
 - **Playwright:** the running app with `QUARRY_AI_ENGINE=fake`, for the scenarios in the specs. `QUARRY_DATA_DIR` replaces `data/` with a temporary folder. Test files run one at a time, each from an empty, migrated database.
-- **Fixtures in `test-fixtures/`:** a made-up two-page PDF CV and DOCX CV, one with Spanish accented text. This covers the A5 note on accents. My own CV is never a fixture.
-- **Opt-in smoke check:** `npm run smoke:ai -- <cv>` runs one real extraction. It prints whether the result is valid, the passage match counts, the input tokens (R2), the duration (R1) and the Claude Code version (R3).
+- **Fixtures in `test-fixtures/`:** a made-up two-page PDF CV and a DOCX CV, both in English. Together they hold:
+  - the same job in both, each with one highlight the other lacks;
+  - the word "LinkedIn" as a link, in both;
+  - Spanish spoken "fluently", and a stated work authorisation;
+  - a publication, an award and a GPA;
+  - SQLite, named only in a project;
+  - names with accented characters, which covers the A5 note on accents.
+
+  Small bad files cover the rejections: a damaged PDF, a password-protected PDF and DOCX, and a PDF without text. My own CV is never a fixture.
+- **Opt-in smoke check:** `npm run smoke:ai` runs one real extraction from the two made-up CVs and prints pass or fail for each rule: the shared job listed once with both highlights, the address behind the linked word, the empty level for "fluently", the stated work authorisation, the publication, award and GPA, and SQLite as a hard skill (A6, A7). `npm run smoke:ai -- <cv>...` runs one real extraction from my own CVs, without the rule checks. Both print whether the result is valid, the passage match counts, the input tokens (R2), the duration (R1) and the Claude Code version (R3).
 - **Manual checks in tasks.md:**
   - another device cannot connect;
   - the real CV extraction through the UI;

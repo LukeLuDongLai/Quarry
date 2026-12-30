@@ -1,0 +1,4 @@
+#!/bin/sh
+# Comes first on the PATH of the test server. The run fails when anything starts Claude.
+echo "$@" >> "$QUARRY_DATA_DIR/claude-was-called"
+exit 1

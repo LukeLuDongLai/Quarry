@@ -7,26 +7,63 @@ Turns my CVs into a structured, versioned profile that I check and confirm, with
 ## ADDED Requirements
 
 ### Requirement: Upload CVs
-The Profile page SHALL let me upload one or more CV files at once, each as PDF or DOCX, while no profile version is confirmed. Once a version is confirmed, the app MUST NOT offer a CV upload: I change the profile by editing it, or start again by resetting all data. Uploaded files MUST be stored on this Mac in the `data/` folder.
+The Profile page SHALL let me upload one or more CV files at once, each as PDF or DOCX and written in English, while no profile version is confirmed and no draft exists. Once a version is confirmed, the app MUST NOT offer a CV upload: I change the profile by editing it, or start again by resetting all data. Uploaded files MUST be stored on this Mac in the `data/` folder.
 
 #### Scenario: Uploading a PDF and a DOCX together
 - **WHEN** I upload a PDF CV and a DOCX CV in one upload
 - **THEN** the app creates one draft profile from both files
 
-#### Scenario: Uploading an unsupported file
-- **WHEN** I upload a file that is neither PDF nor DOCX
-- **THEN** the app rejects it, says which formats it accepts, and creates no draft
-
 #### Scenario: No upload after a confirmed version
 - **WHEN** a profile version is confirmed and I open the Profile page
 - **THEN** the page offers no CV upload and offers to edit the profile
 
+### Requirement: Choose files in several steps
+Before an upload, each choice of files MUST add to the files already chosen, so that I can take them from different folders. The form SHALL list every chosen file and let me remove each one.
+
+#### Scenario: Choosing files in several steps
+- **WHEN** I choose one CV and then choose another
+- **THEN** the form lists both files, and the upload sends both
+
+#### Scenario: Removing a chosen file
+- **WHEN** I have chosen two CVs and remove one of them
+- **THEN** the form lists only the other file, and the upload sends only that file
+
+### Requirement: Reject files that cannot be used
+The files of one upload are accepted or rejected together. The app MUST reject the upload, without calling Claude, when any file is not a PDF or DOCX, is damaged or password-protected, or holds no text, such as a scanned PDF, and when the files are larger than 10 MB in total. The message names each rejected file and the reason.
+
+#### Scenario: Uploading an unsupported file
+- **WHEN** I upload a file that is neither PDF nor DOCX
+- **THEN** the app rejects it, says which formats it accepts, and creates no draft
+
+#### Scenario: One bad file among good ones
+- **WHEN** I upload a readable PDF CV together with a file of an unsupported format
+- **THEN** the app rejects the whole upload, names the unsupported file, creates no draft and makes no call to Claude
+
+#### Scenario: A file that cannot be read
+- **WHEN** I upload a PDF or DOCX that is damaged, is password-protected or holds no text
+- **THEN** the app names the file and the reason, creates no draft and makes no call to Claude
+
+#### Scenario: An upload over the size limit
+- **WHEN** I choose files larger than 10 MB in total
+- **THEN** the app says the limit is 10 MB, and sends nothing
+
+### Requirement: Show that an extraction is running
+While an extraction runs, the upload form SHALL show that it is running and for how many seconds, and MUST NOT accept another submission.
+
+#### Scenario: Waiting for an extraction
+- **WHEN** I upload a CV and the extraction is still running
+- **THEN** the form shows a progress message with the elapsed seconds, and cannot be submitted again
+
 ### Requirement: Extract a draft profile with sources
-Claude SHALL extract a draft profile from the uploaded CVs with these fields: contact details and links, education with details such as a GPA, experience, projects, publications and awards, hard skills, soft skills and languages. Each extracted field MUST show the CV passage it came from and the file that holds it. The draft combines all uploaded CVs, and MUST list an item that several CVs state only once.
+Claude SHALL extract a draft profile from the uploaded CVs with these fields: contact details and links, including the web or mail address behind a linked word, education with details such as a GPA, experience, projects, publications and awards, hard skills, soft skills and languages. Each extracted field MUST show the CV passage it came from and the file that holds it. The draft combines all uploaded CVs, and MUST list an item that several CVs state only once.
 
 #### Scenario: Every extracted field shows its source
 - **WHEN** extraction from a PDF CV and a DOCX CV finishes
 - **THEN** every field in the draft shows its CV passage and the name of its file
+
+#### Scenario: A linked word
+- **WHEN** the CV shows the word "LinkedIn" as a link and does not print its address
+- **THEN** the draft holds the address as a contact detail, with its source
 
 #### Scenario: Publications, awards and GPA
 - **WHEN** the CV lists a publication, an award and a GPA
@@ -40,10 +77,6 @@ Claude SHALL extract a draft profile from the uploaded CVs with these fields: co
 - **WHEN** two uploaded CVs describe the same job, each with one highlight the other lacks
 - **THEN** the draft lists the job once with both highlights, each showing the file it came from
 
-#### Scenario: A CV in Spanish
-- **WHEN** I upload a CV written in Spanish
-- **THEN** the draft holds its content as written, without translating it
-
 ### Requirement: Details the CV states
 When the CV states my work authorisation or a language level, Claude SHALL extract it with its CV passage and file. A language level is extracted only when the CV states it on the scale none, A2, B1, B2, C1, native; a level stated in other words, such as "fluent", is left empty for me to choose.
 
@@ -56,11 +89,15 @@ When the CV states my work authorisation or a language level, Claude SHALL extra
 - **THEN** the draft lists Spanish with its passage, and its level is empty
 
 ### Requirement: Passages are checked against the CV
-The app SHALL check each extracted field's passage against the text of the file it names. A field whose passage is not found in that text MUST be marked "passage not found in CV" in the review form, and I can keep, edit or delete it.
+The app SHALL check each extracted field's passage against the text of the file it names. A field whose passage is not found in that text MUST be marked "passage not found in CV" in the review form, and I can keep, edit or delete it. A passage counts as found only as whole words: "Java" is not found in "JavaScript", nor "C" in "C++" or "C#". An empty passage is never found.
 
 #### Scenario: Passage not found
 - **WHEN** extraction returns a field whose passage does not appear in the text of its file
 - **THEN** the review form marks that field "passage not found in CV" and lets me keep, edit or delete it
+
+#### Scenario: Passage only inside a longer word
+- **WHEN** extraction returns the skill "Java" with the passage "Java", and the CV contains only "JavaScript"
+- **THEN** the review form marks it "passage not found in CV"
 
 #### Scenario: Every passage found
 - **WHEN** every passage appears in the text of its file
@@ -74,11 +111,23 @@ A draft SHALL NOT become the current profile until I confirm it. Only the latest
 - **THEN** the Profile page shows the previous version as current, or no profile if none exists
 
 ### Requirement: One draft at a time
-At most one draft SHALL exist at a time. While a draft exists, starting a new upload or an edit MUST first ask me to continue that draft or discard it. While an extraction runs, the app MUST NOT start another one.
+At most one draft SHALL exist at a time. While a draft exists, the Profile page MUST offer to continue or discard it, and MUST NOT offer a CV upload or a new edit. An upload or edit started from an outdated page MUST be refused, and so MUST saving or confirming from a page that was opened for an earlier draft. While an extraction runs, the app MUST NOT start another one.
 
-#### Scenario: Uploading while a draft exists
-- **WHEN** a draft exists and I start a new CV upload
-- **THEN** the app asks me to continue the existing draft or discard it, and creates no second draft
+#### Scenario: Opening the Profile page while a draft exists
+- **WHEN** a draft exists and I open the Profile page
+- **THEN** it offers to continue or discard the draft, and offers no upload and no new edit
+
+#### Scenario: Starting from an outdated page
+- **WHEN** a draft exists and I submit an upload or start an edit from a page opened before it
+- **THEN** the app says a draft exists, keeps it unchanged and makes no call to Claude
+
+#### Scenario: Saving a review form of an earlier draft
+- **WHEN** I discard a draft, upload another CV, and then save the review form of the first draft from another tab
+- **THEN** the app says that draft no longer exists, and keeps the new draft unchanged
+
+#### Scenario: Confirming from the page of an earlier draft
+- **WHEN** I discard a draft, upload another CV, and then confirm from the first draft's page in another tab
+- **THEN** the app says that draft no longer exists, creates no version, and keeps the new draft unchanged
 
 #### Scenario: Uploading in a second tab during an extraction
 - **WHEN** an extraction is running and I upload a CV in another tab
@@ -144,8 +193,8 @@ A confirmed version SHALL NOT be changed. It SHALL NOT be deleted on its own; on
 - **THEN** version N stays as it was, and my edits go into a new draft
 
 #### Scenario: No deleting a single version
-- **WHEN** I view the current or an earlier profile version
-- **THEN** the app offers no way to delete that version
+- **WHEN** I view the current profile version or the list of earlier versions
+- **THEN** the app offers no way to delete a single version
 
 ### Requirement: Discard a draft
 The app SHALL let me discard a draft. Discarding MUST leave the current version unchanged.
@@ -166,7 +215,7 @@ The app SHALL let me edit the current profile without uploading a CV. This opens
 - **THEN** the app opens a draft with the current version's fields and sources
 
 ### Requirement: Profile history
-The Profile page SHALL show the current version, the list of earlier versions with their confirmation dates, and the CV files each version came from.
+The Profile page SHALL show the current version, the list of earlier versions with their confirmation dates, and the CV files each version came from. Earlier versions are only listed; the page does not open their contents.
 
 #### Scenario: Viewing history
 - **WHEN** versions 1 and 2 are confirmed and I open the Profile page
